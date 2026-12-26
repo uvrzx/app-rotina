@@ -160,6 +160,7 @@ svg.icon { display: block; flex-shrink: 0; }
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--panel-solid);
+  color: var(--text);
   box-shadow: var(--shadow-md);
   align-items: center;
   justify-content: center;
@@ -179,8 +180,11 @@ svg.icon { display: block; flex-shrink: 0; }
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   z-index: 40;
 }
+.icon-rail > * { flex-shrink: 0; }
 .rail-logo {
   width: 36px; height: 36px;
   border-radius: var(--radius-sm);
@@ -197,7 +201,7 @@ svg.icon { display: block; flex-shrink: 0; }
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex: 1;
+  flex: 1 0 auto;
 }
 .rail-btn {
   width: 40px; height: 40px;
@@ -245,6 +249,7 @@ svg.icon { display: block; flex-shrink: 0; }
   border-right: 1px solid var(--border-soft);
   overflow-y: auto;
   height: 100vh;
+  height: 100dvh;
   position: sticky;
   top: 0;
   padding: 22px 18px 40px;
@@ -655,7 +660,10 @@ svg.icon { display: block; flex-shrink: 0; }
   transition: opacity .15s;
   z-index: 2;
 }
-.block:hover .block-controls, .block.dragging .block-controls { opacity: 1; }
+.block:focus-within .block-controls, .block:hover .block-controls, .block.dragging .block-controls { opacity: 1; }
+@media (hover: none) {
+  .block-controls { opacity: 1; }
+}
 .block-drag-handle {
   width: 22px;
   height: 22px;
@@ -882,7 +890,7 @@ svg.icon { display: block; flex-shrink: 0; }
 /* calendar view */
 .cal-header { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px; }
 .cal-title { font-weight: 700; font-size: 15px; min-width: 160px; text-align: center; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: var(--radius-md); overflow: hidden; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: var(--radius-md); overflow: hidden; }
 .cal-dow { background: var(--bg-soft); text-align: center; font-size: 10.5px; font-weight: 700; color: var(--text-faint); padding: 6px 0; text-transform: uppercase; }
 .cal-cell { background: var(--card); min-height: 84px; padding: 6px; font-size: 11px; }
 .cal-cell.out { background: var(--bg-soft); opacity: .5; }
@@ -992,6 +1000,7 @@ svg.icon { display: block; flex-shrink: 0; }
 .mini-row .mr-text { flex: 1; }
 
 .sidebar-backdrop {
+  display: none;
   position: fixed; inset: 0;
   background: rgba(20,20,20,.35);
   z-index: 39;
@@ -1019,7 +1028,6 @@ svg.icon { display: block; flex-shrink: 0; }
   .app-shell.sidebar-open .icon-rail { transform: translateX(0); }
   .app-shell.sidebar-open .side-panel { transform: translateX(64px); }
   .app-shell.sidebar-open .sidebar-backdrop { display: block; }
-  .sidebar-backdrop { display: none; }
   .content-area { padding: 70px 16px 50px; width: 100%; }
   .card-grid, .kanban, .block-area { grid-template-columns: 1fr; }
   .content-header h1 { font-size: 26px; }
