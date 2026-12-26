@@ -2,6 +2,11 @@
 
 const STORE_KEY = 'rotina2026_v1';
 
+function esc(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 /* ---------------- date helpers ---------------- */
 function pad2(n) { return String(n).padStart(2, '0'); }
 function todayISO() {
@@ -399,8 +404,9 @@ function rerenderBlockCtx(ctxKey) {
 }
 function initBlockDrag() {
   let dragEl = null;
+  let pointerId;
   function onPointerMove(e) {
-    if (!dragEl) return;
+    if (!dragEl || e.pointerId !== pointerId) return;
     const area = dragEl.closest('.block-area');
     if (!area) return;
     const siblings = [...area.querySelectorAll('.block:not(.dragging)')];
@@ -411,66 +417,81 @@ function initBlockDrag() {
     if (after) area.insertBefore(dragEl, after);
     else area.appendChild(dragEl);
   }
-  function onPointerUp() {
-    if (!dragEl) return;
+  function onPointerUp(e) {
+    if (!dragEl || (e.type !== 'blur' && e.pointerId !== pointerId)) return;
     const area = dragEl.closest('.block-area');
     dragEl.classList.remove('dragging');
-    if (area) {
+    if (area?.isConnected && e.type === 'pointerup') {
       const order = [...area.querySelectorAll('.block')].map(b => b.dataset.block);
       STATE.blockLayout[area.dataset.ctx] = order;
       saveState();
-    }
+    } else if (area?.isConnected) rerenderBlockCtx(area.dataset.ctx);
     dragEl = null;
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('pointercancel', onPointerUp);
+    window.removeEventListener('blur', onPointerUp);
   }
   document.addEventListener('pointerdown', (e) => {
+    if (dragEl || !e.isPrimary || e.button !== 0) return;
     const handle = e.target.closest('.block-drag-handle');
     if (!handle) return;
     dragEl = handle.closest('.block');
     if (!dragEl) return;
     dragEl.classList.add('dragging');
+    pointerId = e.pointerId;
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onPointerUp);
     e.preventDefault();
   });
 }
 function initKanbanDrag() {
   let dragCard = null;
+  let pointerId;
   function clearDragOver() { document.querySelectorAll('.col-body.drag-over').forEach(c => c.classList.remove('drag-over')); }
   function colAt(x, y) {
     const el = document.elementFromPoint(x, y);
-    return el ? el.closest('.col-body') : null;
+    const col = el && el.closest('.col-body[data-status]');
+    return col && col.closest('.kanban') === dragCard.closest('.kanban') ? col : null;
   }
   function onPointerMove(e) {
-    if (!dragCard) return;
+    if (!dragCard || e.pointerId !== pointerId) return;
     clearDragOver();
     const col = colAt(e.clientX, e.clientY);
     if (col) col.classList.add('drag-over');
   }
   function onPointerUp(e) {
-    if (!dragCard) return;
+    if (!dragCard || (e.type !== 'blur' && e.pointerId !== pointerId)) return;
     clearDragOver();
     dragCard.classList.remove('dragging-card');
-    const col = colAt(e.clientX, e.clientY);
-    if (col && col.dataset.status) {
-      const fn = window[dragCard.dataset.moveFn];
-      let args = [];
-      try { args = JSON.parse(dragCard.dataset.moveArgs || '[]'); } catch (err) { args = []; }
-      if (typeof fn === 'function') fn(...args, dragCard.dataset.taskId, col.dataset.status);
-    }
+    const col = e.type === 'pointerup' && colAt(e.clientX, e.clientY);
+    const { moveFn, moveArgs, taskId } = dragCard.dataset;
     dragCard = null;
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('pointercancel', onPointerUp);
+    window.removeEventListener('blur', onPointerUp);
+    if (!col || !STATUS_COLS.some(c => c.id === col.dataset.status)) return;
+    if (moveFn === 'onSetWorkStatus') onSetWorkStatus(taskId, col.dataset.status);
+    if (moveFn === 'onSetCustomTaskStatus') {
+      const [tabId, listId] = JSON.parse(moveArgs);
+      onSetCustomTaskStatus(tabId, listId, taskId, col.dataset.status);
+    }
   }
   document.addEventListener('pointerdown', (e) => {
-    const card = e.target.closest('.task-card');
+    if (dragCard || e.button !== 0 || !e.isPrimary) return;
+    const card = e.target.closest('.task-card[data-move-fn]');
     if (!card) return;
     if (e.target.closest('.t-actions') || e.target.closest('.t-share-row')) return;
     dragCard = card;
+    pointerId = e.pointerId;
     card.classList.add('dragging-card');
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onPointerUp);
     e.preventDefault();
   });
 }
@@ -536,7 +557,7 @@ function defaultState() {
       ],
       transacoes: [],
       categorias: [...DEFAULT_FINANCE_CATEGORIES],
-      orcamentos: {},
+      orcamentos: Object.create(null),
     },
     navConfig: [
       { id: 'hoje', label: 'Hoje', icon: 'home', visible: true, order: 0 },
@@ -559,29 +580,39 @@ function mergeNavConfig(defConfig, savedConfig) {
   const savedById = Object.fromEntries(savedConfig.map(c => [c.id, c]));
   return defConfig.map(d => (savedById[d.id] ? { ...d, ...savedById[d.id] } : d)).sort((a, b) => a.order - b.order);
 }
+let storedSnapshot, storageWarning = false;
+function warnStorage() {
+  if (!storageWarning && typeof alert === 'function') {
+    alert('Não foi possível sincronizar os dados locais. As alterações desta sessão podem ser perdidas ao fechar ou recarregar a página.');
+  }
+  storageWarning = true;
+}
 let STATE = loadState();
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return defaultState();
+    storedSnapshot = raw;
+    if (raw === null) return defaultState();
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Estado inválido');
     const def = defaultState();
     return {
       ...def, ...parsed,
       notif: { ...def.notif, ...(parsed.notif || {}) },
       personal: {
         ...def.personal, ...(parsed.personal || {}),
+        residencial: { ...def.personal.residencial, ...parsed.personal?.residencial },
         simpleLabels: { ...def.personal.simpleLabels, ...((parsed.personal && parsed.personal.simpleLabels) || {}) },
         customLists: { ...def.personal.customLists, ...((parsed.personal && parsed.personal.customLists) || {}) },
       },
       fitness: { ...def.fitness, ...(parsed.fitness || {}) },
       finance: {
         ...def.finance, ...(parsed.finance || {}),
-        contas: (parsed.finance && parsed.finance.contas && parsed.finance.contas.length)
+        contas: Array.isArray(parsed.finance?.contas)
           ? parsed.finance.contas
-          : ((parsed.personal && parsed.personal.financas && parsed.personal.financas.length) ? parsed.personal.financas : def.finance.contas),
-        categorias: (parsed.finance && parsed.finance.categorias && parsed.finance.categorias.length) ? parsed.finance.categorias : def.finance.categorias,
-        orcamentos: { ...def.finance.orcamentos, ...((parsed.finance && parsed.finance.orcamentos) || {}) },
+          : (Array.isArray(parsed.personal?.financas) ? parsed.personal.financas : def.finance.contas),
+        categorias: Array.isArray(parsed.finance?.categorias) ? parsed.finance.categorias : def.finance.categorias,
+        orcamentos: { __proto__: null, ...parsed.finance?.orcamentos },
       },
       navConfig: mergeNavConfig(def.navConfig, parsed.navConfig),
       customTabs: { ...def.customTabs, ...(parsed.customTabs || {}) },
@@ -598,10 +629,31 @@ function loadState() {
       uiLabels: { ...def.uiLabels, ...(parsed.uiLabels || {}) },
     };
   } catch (e) {
+    // guarda o conteúdo ilegível em outra chave antes de recomeçar: sem isso o app nunca mais conseguiria salvar
+    try {
+      if (typeof storedSnapshot === 'string') {
+        localStorage.setItem(STORE_KEY + '_ilegivel_' + Date.now(), storedSnapshot);
+        if (typeof alert === 'function') alert('Os dados salvos não puderam ser lidos. Uma cópia foi guardada neste navegador e o app recomeçou do zero.');
+        return defaultState();
+      }
+    } catch (err) { /* sem espaço para a cópia: não sobrescrever o original */ }
+    storedSnapshot = undefined;
+    warnStorage();
     return defaultState();
   }
 }
-function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); } catch (e) { /* storage unavailable (e.g. sandboxed preview) — keep running in-memory */ } }
+function saveState() {
+  try {
+    if (storedSnapshot === undefined || localStorage.getItem(STORE_KEY) !== storedSnapshot) {
+      warnStorage();
+      return;
+    }
+    const raw = JSON.stringify(STATE);
+    localStorage.setItem(STORE_KEY, raw);
+    storedSnapshot = raw;
+    storageWarning = false;
+  } catch (e) { warnStorage(); }
+}
 
 /* ---------------- routine helpers ---------------- */
 function blocksForDate(dateISO) { return ROUTINE[weekdayOf(dateISO)] || []; }
@@ -651,7 +703,7 @@ function daysOverdue(prazoISO) {
   const [y, m, d] = prazoISO.split('-').map(Number);
   const prazo = new Date(y, m - 1, d);
   const now = new Date(); now.setHours(0, 0, 0, 0);
-  return Math.floor((now - prazo) / 86400000);
+  return Math.round((now - prazo) / 86400000);
 }
 function effectiveTier(task) {
   if (task.status === 'concluido') return 'normal';
@@ -807,7 +859,10 @@ const EXERCISE_DB = {
   'nordic hamstring (prevenção)': { primary: ['Posterior de Coxa'], secondary: [], categoria: 'prehab', seriesReps: '1-2x/semana, até 3x6-10', efeito: 'Reduz risco de lesão de isquiotibiais em sprints do futsal.' },
   'copenhagen adduction (prevenção)': { primary: ['Adutores/Abdutores'], secondary: [], categoria: 'prehab', seriesReps: '1-2x/semana, progressão até 3x15', efeito: 'Reduz problemas de virilha ligados a sprint e mudança de direção.' },
 };
-function lookupExerciseMuscles(nome) { return EXERCISE_DB[(nome || '').trim().toLowerCase()] || null; }
+function lookupExerciseMuscles(nome) {
+  const key = (nome || '').trim().toLowerCase();
+  return Object.hasOwn(EXERCISE_DB, key) ? EXERCISE_DB[key] : null;
+}
 function addWorkout(exercicio, series, reps, carga, data, primary, secondary) {
   STATE.fitness.workouts.push({ id: 'wo' + Date.now() + Math.random().toString(36).slice(2, 6), exercicio, series, reps, carga, data, primary: primary || [], secondary: secondary || [] });
   saveState();
@@ -818,15 +873,16 @@ function workoutMuscles(w) {
   return { primary: [], secondary: [] };
 }
 function muscleGroupScore(grupo, period) {
-  const now = new Date(); now.setHours(0, 0, 0, 0);
-  const to = new Date(now); const from = new Date(now);
-  if (period === 'lastWeek') { to.setDate(now.getDate() - 7); from.setDate(now.getDate() - 14); }
-  else { to.setDate(now.getDate() + 1); from.setDate(now.getDate() - 7); }
+  const { from, to } = isoWeekBounds(todayISO());
+  if (period === 'lastWeek') {
+    from.setDate(from.getDate() - 7);
+    to.setDate(to.getDate() - 7);
+  }
   let score = 0;
   for (const w of STATE.fitness.workouts) {
     const [y, m, d] = w.data.split('-').map(Number);
     const wd = new Date(y, m - 1, d);
-    if (wd < from || wd >= to) continue;
+    if (wd < from || wd > to) continue;
     const { primary, secondary } = workoutMuscles(w);
     if (primary.includes(grupo)) score += 1;
     else if (secondary.includes(grupo)) score += 0.5;
@@ -1048,9 +1104,9 @@ function withinPeriod(dateISO, days) {
   const [y, m, d] = dateISO.split('-').map(Number);
   const entryDate = new Date(y, m - 1, d);
   const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - days);
+  cutoff.setDate(cutoff.getDate() - days + 1);
   cutoff.setHours(0, 0, 0, 0);
-  return entryDate >= cutoff;
+  return entryDate >= cutoff && dateISO <= todayISO();
 }
 function exerciseProgress(name, days) {
   const byDate = {};
@@ -1080,8 +1136,12 @@ function removeTransacao(id) {
   if (idx >= 0) STATE.finance.transacoes.splice(idx, 1);
   saveState();
 }
+function centavos(valor) {
+  const [base, exp = 0] = String(Number(valor)).split('e');
+  return Math.round(Number(base + 'e' + (Number(exp) + 2))) || 0;
+}
 function saldoTotal() {
-  return STATE.finance.transacoes.reduce((s, t) => s + (t.tipo === 'receita' ? t.valor : -t.valor), 0);
+  return STATE.finance.transacoes.reduce((s, t) => s + (t.tipo === 'receita' ? 1 : -1) * centavos(t.valor), 0) / 100;
 }
 function monthKey(dateISO) { return dateISO.slice(0, 7); }
 function prevMonthKey(mk) {
@@ -1090,10 +1150,10 @@ function prevMonthKey(mk) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 function transacoesByMonth(mk) { return STATE.finance.transacoes.filter(t => monthKey(t.data) === mk); }
-function receitasByMonth(mk) { return transacoesByMonth(mk).filter(t => t.tipo === 'receita').reduce((s, t) => s + t.valor, 0); }
-function despesasByMonth(mk) { return transacoesByMonth(mk).filter(t => t.tipo === 'despesa').reduce((s, t) => s + t.valor, 0); }
+function receitasByMonth(mk) { return transacoesByMonth(mk).filter(t => t.tipo === 'receita').reduce((s, t) => s + centavos(t.valor), 0) / 100; }
+function despesasByMonth(mk) { return transacoesByMonth(mk).filter(t => t.tipo === 'despesa').reduce((s, t) => s + centavos(t.valor), 0) / 100; }
 function gastoPorCategoria(categoria) {
-  return transacoesByMonth(monthKey(todayISO())).filter(t => t.tipo === 'despesa' && t.categoria === categoria).reduce((s, t) => s + t.valor, 0);
+  return transacoesByMonth(monthKey(todayISO())).filter(t => t.tipo === 'despesa' && t.categoria === categoria).reduce((s, t) => s + centavos(t.valor), 0) / 100;
 }
 function pctDelta(curr, prev) {
   if (!prev) return null;
@@ -1104,8 +1164,8 @@ function saldoEvolution(days) {
   let running = 0;
   const points = [];
   for (const t of sorted) {
-    running += t.tipo === 'receita' ? t.valor : -t.valor;
-    if (withinPeriod(t.data, days)) points.push({ x: t.data, y: Math.round(running * 100) / 100 });
+    running += (t.tipo === 'receita' ? 1 : -1) * centavos(t.valor);
+    if (withinPeriod(t.data, days)) points.push({ x: t.data, y: running / 100 });
   }
   return points;
 }
@@ -1166,7 +1226,7 @@ function svgDonutChart(segments, opts) {
     <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text)">${opts.centerLabel || ''}</text>
   </svg>`;
 }
-function fmtMoney(v) { return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+function fmtMoney(v) { return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
 
 /* ---------------- icons (minimal hand-drawn line set) ---------------- */
 const ICONS = {
@@ -1233,7 +1293,9 @@ function countJogosBadge() { return gamesOnDate(todayISO()).length; }
 function countQuadroOpen() {
   const workShared = STATE.workTasks.filter(t => t.compartilhada && t.status !== 'concluido').length;
   const persShared = allPersonalWithOrigin().filter(x => x.item.compartilhada && x.item.status !== 'concluido').length;
-  return workShared + persShared;
+  const customShared = Object.values(STATE.customTabs).flatMap(tab => tab.lists)
+    .flatMap(list => list.tasks).filter(t => t.compartilhada && t.status !== 'concluido').length;
+  return workShared + persShared + customShared;
 }
 function countUrgentes() { return STATE.workTasks.filter(t => t.tier === 'urgente' && t.status !== 'concluido').length; }
 function countConcluidosHoje() {
@@ -1319,7 +1381,7 @@ function renderTreeNode(node, depth, term) {
     <div class="tree-row ${isActive ? 'active' : ''}" style="padding-left:${8 + depth * 14}px" onclick="${hasChildren ? `onTreeToggle('${node.id}')` : `onTreeLeaf('${node.id}')`}">
       <span class="chev ${hasChildren ? (isOpen ? 'open' : '') : 'spacer'}">${hasChildren ? svgIcon('chevron', 12) : ''}</span>
       <span class="t-icon">${svgIcon('folder', 14)}</span>
-      <span class="t-label">${node.label}</span>
+      <span class="t-label">${esc(node.label)}</span>
       <span class="count-badge">${node.count}</span>
     </div>`;
   if (hasChildren && isOpen) {
@@ -1365,7 +1427,7 @@ function navLabel(id) {
 }
 function uiLabel(key) { return STATE.uiLabels[key] || DEFAULT_UI_LABELS[key] || key; }
 function editableTitle(key, cls) {
-  return `<div class="${cls || 'card-title'}" style="display:flex;align-items:center;gap:6px">${uiLabel(key)}
+  return `<div class="${cls || 'card-title'}" style="display:flex;align-items:center;gap:6px">${esc(uiLabel(key))}
     <button class="nav-manage-btn" style="width:18px;height:18px;flex-shrink:0" onclick="onRenameUiLabel('${key}')" title="Renomear">${svgIcon('edit', 11)}</button>
   </div>`;
 }
@@ -1388,25 +1450,25 @@ function navItem(tab) {
   const active = currentView === tab.id && !activeTreeId;
   return `<button class="nav-item ${active ? 'active' : ''}" onclick="onNav('${tab.id}')">
     <span class="ni-icon">${svgIcon(tab.icon, 16)}</span>
-    <span class="ni-label">${tab.label}</span>
+    <span class="ni-label">${esc(tab.label)}</span>
     <span class="count-badge">${tab.count}</span>
   </button>`;
 }
 function renderRail() {
   const nav = document.getElementById('rail-nav');
-  nav.innerHTML = allNavTabs().map(tab => `<button class="rail-btn ${currentView === tab.id ? 'active' : ''}" data-view="${tab.id}" title="${tab.label}" onclick="onNav('${tab.id}')">${svgIcon(tab.icon, 18)}</button>`).join('');
+  nav.innerHTML = allNavTabs().map(tab => `<button class="rail-btn ${currentView === tab.id ? 'active' : ''}" data-view="${tab.id}" title="${esc(tab.label)}" onclick="onNav('${tab.id}')">${svgIcon(tab.icon, 18)}</button>`).join('');
 }
 function statusItem(icon, label, count, targetView, warn) {
   return `<button class="nav-item" onclick="onNav('${targetView}')">
     <span class="ni-icon">${svgIcon(icon, 16)}</span>
-    <span class="ni-label">${label}</span>
+    <span class="ni-label">${esc(label)}</span>
     <span class="count-badge ${warn && count > 0 ? 'warn' : ''}">${count}</span>
   </button>`;
 }
 function folderCard(view, icon, label, count) {
   return `<button class="folder-card" onclick="onNav('${view}')">
     <span class="fc-icon">${svgIcon(icon, 17)}</span>
-    <span class="fc-label">${label}</span>
+    <span class="fc-label">${esc(label)}</span>
     <span class="fc-count">${count}</span>
   </button>`;
 }
@@ -1452,7 +1514,7 @@ function renderSidebar() {
       <div class="nav-section-label">Documentos</div>
       <div class="doc-search">
         ${svgIcon('search', 14)}
-        <input type="text" id="tree-search-input" placeholder="Buscar em trabalho/pessoal..." oninput="onTreeSearch(this.value)" value="${treeSearch}">
+        <input type="text" id="tree-search-input" placeholder="Buscar em trabalho/pessoal..." oninput="onTreeSearch(this.value)" value="${esc(treeSearch)}">
       </div>
       <div id="doc-tree"></div>
     </div>
@@ -1484,7 +1546,7 @@ function renderHoje() {
   const personalToday0 = allPersonalWithOrigin().filter(x => x.item.data === dateISO && x.item.status !== 'concluido');
 
   let html = `<div class="content-header">
-    <h1>${navLabel('hoje')}</h1>
+    <h1>${esc(navLabel('hoje'))}</h1>
     <div class="sub">${WEEKDAY_NAMES[weekdayOf(dateISO)]}, ${dateISO} · tudo que importa hoje, num só lugar</div>
   </div>`;
 
@@ -1539,8 +1601,8 @@ function renderHoje() {
       if (!workToday0.length && !personalToday0.length) {
         h += `<div class="empty-note">nenhuma tarefa ou conta vence hoje.</div>`;
       } else {
-        for (const t of workToday0) h += `<div class="mini-row"><span class="mr-text">💼 ${t.titulo}</span><span class="pill ${t.tier}">${t.tier}</span></div>`;
-        for (const p of personalToday0) h += `<div class="mini-row"><span class="mr-text">🏠 ${p.item.texto}</span><span class="pill origin">${p.origin}</span></div>`;
+        for (const t of workToday0) h += `<div class="mini-row"><span class="mr-text">💼 ${esc(t.titulo)}</span><span class="pill ${t.tier}">${t.tier}</span></div>`;
+        for (const p of personalToday0) h += `<div class="mini-row"><span class="mr-text">🏠 ${esc(p.item.texto)}</span><span class="pill origin">${esc(p.origin)}</span></div>`;
       }
       h += `<button class="see-more" onclick="onNav('trabalho')">Ver Trabalho ${svgIcon('arrowRight', 13)}</button></div>`;
       return h;
@@ -1579,14 +1641,14 @@ function renderHoje() {
           const t = r.data;
           h += `<div class="row-item">
             <span class="r-time">Prazo</span>
-            <span class="r-text">💼 ${t.titulo}</span>
+            <span class="r-text">💼 ${esc(t.titulo)}</span>
             <span class="pill ${t.tier}">${t.tier}</span>
           </div>`;
         } else if (r.kind === 'personal') {
           h += `<div class="row-item">
             <span class="r-time">Vence</span>
-            <span class="r-text">🏠 ${r.data.item.texto}</span>
-            <span class="pill origin">${r.data.origin}</span>
+            <span class="r-text">🏠 ${esc(r.data.item.texto)}</span>
+            <span class="pill origin">${esc(r.data.origin)}</span>
           </div>`;
         }
       }
@@ -1627,7 +1689,7 @@ function onQuickHabit(habitId) {
 
 /* ---------------- rendering: ROTINA ---------------- */
 function renderRotina() {
-  let html = `<div class="content-header"><h1>${navLabel('rotina')}</h1><div class="sub">grade semanal fixa e hábitos</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(navLabel('rotina'))}</h1><div class="sub">grade semanal fixa e hábitos</div></div>`;
   const renderers = {
     gradeSemanal: () => {
       let h = `<div class="card">${editableTitle('cardGradeSemanal')}<div class="card-sub">blocos fixos por dia</div>`;
@@ -1727,9 +1789,8 @@ function applyTrabalhoFilter(tasks, filterId) {
   if (filterId === 'alta') return tasks.filter(t => t.tier === 'alta' || t.tier === 'urgente');
   if (filterId === 'semana') {
     const today = todayISO();
-    const d = new Date(); d.setDate(d.getDate() + 6);
-    const in6 = isoFromDate(d);
-    return tasks.filter(t => t.prazo && t.prazo >= today && t.prazo <= in6);
+    const sunday = isoFromDate(isoWeekBounds(today).to);
+    return tasks.filter(t => t.prazo && t.prazo >= today && t.prazo <= sunday);
   }
   return tasks;
 }
@@ -1737,10 +1798,10 @@ function applyTrabalhoFilter(tasks, filterId) {
 function renderTrabalho() {
   refreshTiers();
   if (!STATE.workBoards.find(b => b.id === trabalhoActiveBoard)) trabalhoActiveBoard = STATE.workBoards[0].id;
-  let html = `<div class="content-header"><h1>${navLabel('trabalho')}</h1><div class="sub">${STATE.workBoards.length} board(s) · tier sobe automaticamente com o atraso</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(navLabel('trabalho'))}</h1><div class="sub">${STATE.workBoards.length} board(s) · tier sobe automaticamente com o atraso</div></div>`;
   html += `<div class="card">`;
   html += `<div class="utabs">`;
-  for (const b of STATE.workBoards) html += `<button class="${trabalhoActiveBoard === b.id ? 'active' : ''}" onclick="onTrabalhoBoardTab('${b.id}')">${b.nome}</button>`;
+  for (const b of STATE.workBoards) html += `<button class="${trabalhoActiveBoard === b.id ? 'active' : ''}" onclick="onTrabalhoBoardTab('${b.id}')">${esc(b.nome)}</button>`;
   html += `</div>`;
   html += `<div class="inline-form" style="margin-top:-6px">
     <button class="btn ghost" style="padding:5px 10px" onclick="onAddWorkBoard()">+ Board</button>
@@ -1823,8 +1884,8 @@ function genericTaskCard(t, h) {
   const overdue = daysOverdue(t.prazo) > 0 && t.status !== 'concluido';
   const rel = relativeDatePT(t.prazo);
   const pct = taskProgressPct(t.status);
-  return `<div class="task-card tier-${t.tier}" data-task-id="${t.id}" data-move-fn="${h.moveFn}" data-move-args='${JSON.stringify(h.moveArgs || [])}'>
-    <div class="t-title">${t.titulo}</div>
+  return `<div class="task-card tier-${t.tier}" data-task-id="${t.id}" data-move-fn="${h.moveFn}" data-move-args='${esc(JSON.stringify(h.moveArgs || []))}'>
+    <div class="t-title">${esc(t.titulo)}</div>
     <div class="t-meta">
       <span class="t-deadline ${overdue ? 'overdue' : ''}">${rel ? rel : 'sem prazo'}</span>
       <span class="pill ${t.tier}">${t.tier}</span>
@@ -1841,7 +1902,7 @@ function genericTaskCard(t, h) {
   </div>`;
 }
 function editableTh(key) {
-  return `<span style="display:inline-flex;align-items:center;gap:4px">${uiLabel(key)}<button class="nav-manage-btn" style="width:14px;height:14px" onclick="onRenameUiLabel('${key}')" title="Renomear">${svgIcon('edit', 9)}</button></span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:4px">${esc(uiLabel(key))}<button class="nav-manage-btn" style="width:14px;height:14px" onclick="onRenameUiLabel('${key}')" title="Renomear">${svgIcon('edit', 9)}</button></span>`;
 }
 function genericBoard(tasks, h) {
   let html = `<div class="kanban">`;
@@ -1860,11 +1921,11 @@ function genericList(tasks, h) {
   for (const col of STATUS_COLS) {
     const colTasks = tasks.filter(t => t.status === col.id);
     html += `<div class="list-group">
-      <div class="list-group-header"><span class="pill ${col.id === 'concluido' ? 'origin' : col.id === 'em_andamento' ? 'alta' : 'normal'}">${statusLabel(col.id)}</span><span class="r-meta">${colTasks.length}</span></div>`;
+      <div class="list-group-header"><span class="pill ${col.id === 'concluido' ? 'origin' : col.id === 'em_andamento' ? 'alta' : 'normal'}">${esc(statusLabel(col.id))}</span><span class="r-meta">${colTasks.length}</span></div>`;
     if (!colTasks.length) html += `<div class="empty-note">vazio</div>`;
     for (const t of colTasks) {
       html += `<div class="row-item">
-        <span class="r-text">${t.titulo}</span>
+        <span class="r-text">${esc(t.titulo)}</span>
         <span class="r-meta">${relativeDatePT(t.prazo) || 'sem prazo'}</span>
         <span class="pill ${t.tier}">${t.tier}</span>
         <div class="t-actions">
@@ -1885,9 +1946,9 @@ function genericTable(tasks, h) {
   if (!tasks.length) html += `<tr><td colspan="6" class="empty-note">vazio</td></tr>`;
   for (const t of tasks) {
     html += `<tr>
-      <td>${t.titulo}</td>
-      <td><span class="pill normal">${statusLabel(t.status)}</span></td>
-      <td>${t.prazo || '—'}</td>
+      <td>${esc(t.titulo)}</td>
+      <td><span class="pill normal">${esc(statusLabel(t.status))}</span></td>
+      <td>${esc(t.prazo || '—')}</td>
       <td><span class="pill ${t.tier}">${t.tier}</span></td>
       <td>${t.compartilhada ? 'sim' : 'não'}</td>
       <td><button class="btn ghost" style="padding:3px 8px" onclick="${h.delAttr(t.id)}">✕</button></td>
@@ -1897,7 +1958,7 @@ function genericTable(tasks, h) {
   return html;
 }
 function genericCalendar(tasks, calMonth, navAttr) {
-  const byDate = {};
+  const byDate = Object.create(null);
   for (const t of tasks) { if (t.prazo) (byDate[t.prazo] = byDate[t.prazo] || []).push(t); }
   const [y, m] = calMonth.split('-').map(Number);
   const days = monthGridDays(calMonth);
@@ -1916,7 +1977,7 @@ function genericCalendar(tasks, calMonth, navAttr) {
     const overflow = dayTasks.length - shown.length;
     html += `<div class="cal-cell ${inMonth ? '' : 'out'} ${iso === todayISO() ? 'today' : ''}">
       <div class="cal-daynum">${d.getDate()}</div>
-      ${shown.map(t => `<div class="cal-pill tier-${t.tier}">${t.titulo}</div>`).join('')}
+      ${shown.map(t => `<div class="cal-pill tier-${t.tier}">${esc(t.titulo)}</div>`).join('')}
       ${overflow > 0 ? `<div class="cal-more">+ ${overflow} mais</div>` : ''}
     </div>`;
   }
@@ -1942,8 +2003,8 @@ function genericGantt(tasks) {
     const offsetDays = Math.round((dueDate - start) / 86400000);
     const inRange = offsetDays >= 0 && offsetDays < totalDays;
     rows += `<div class="gantt-row">
-      <div class="gantt-label">${t.titulo}</div>
-      <div class="gantt-track">${inRange ? `<div class="gantt-marker tier-${t.tier}" style="left:${(offsetDays * dayW).toFixed(2)}%" title="${t.prazo}"></div>` : `<span class="r-meta">${t.prazo}</span>`}</div>
+      <div class="gantt-label">${esc(t.titulo)}</div>
+      <div class="gantt-track">${inRange ? `<div class="gantt-marker tier-${t.tier}" style="left:${((offsetDays + 0.5) * dayW).toFixed(2)}%" title="${esc(t.prazo)}"></div>` : `<span class="r-meta">${esc(t.prazo)}</span>`}</div>
     </div>`;
   }
   return `<div class="gantt-wrap">
@@ -2076,10 +2137,10 @@ function renderCustomTab(tabId) {
   if (!tab) { container.innerHTML = ''; return; }
   if (!tab.activeList || !tab.lists.find(l => l.id === tab.activeList)) tab.activeList = tab.lists[0] ? tab.lists[0].id : null;
 
-  let html = `<div class="content-header"><h1>${tab.label}</h1><div class="sub">aba personalizada</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(tab.label)}</h1><div class="sub">aba personalizada</div></div>`;
   html += `<div class="card">`;
   html += `<div class="utabs">`;
-  for (const l of tab.lists) html += `<button class="${tab.activeList === l.id ? 'active' : ''}" onclick="onCustomListTab('${tabId}','${l.id}')">${l.nome}</button>`;
+  for (const l of tab.lists) html += `<button class="${tab.activeList === l.id ? 'active' : ''}" onclick="onCustomListTab('${tabId}','${l.id}')">${esc(l.nome)}</button>`;
   html += `</div>`;
   html += `<div class="inline-form" style="margin-top:-6px">
     <button class="btn ghost" style="padding:5px 10px" onclick="onAddCustomList('${tabId}')">+ Lista</button>
@@ -2202,7 +2263,7 @@ function renderManageTabsBody() {
     const visible = isBuiltin ? STATE.navConfig.find(c => c.id === tab.id).visible : true;
     html += `<div class="manage-row ${!visible ? 'hidden-tab' : ''}">
       <span class="mr-icon">${svgIcon(tab.icon, 16)}</span>
-      <span class="mr-name">${tab.label}</span>
+      <span class="mr-name">${esc(tab.label)}</span>
       ${!isBuiltin ? '<span class="mr-badge">custom</span>' : ''}
       <div class="mr-btns">
         <button onclick="onReorderTabUI('${tab.id}',-1)" ${i === 0 ? 'disabled' : ''} title="Mover para cima">▲</button>
@@ -2256,9 +2317,9 @@ function renderPessoal() {
   if (!tabs.find(t => t.id === pessoalSub)) pessoalSub = 'diario';
   const activeTab = tabs.find(t => t.id === pessoalSub);
 
-  let html = `<div class="content-header"><h1>${navLabel('pessoal')}</h1><div class="sub">rotina, objetivos e casa</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(navLabel('pessoal'))}</h1><div class="sub">rotina, objetivos e casa</div></div>`;
   html += `<div class="utabs">`;
-  for (const s of tabs) html += `<button class="${pessoalSub === s.id ? 'active' : ''}" onclick="onPessoalSub('${s.id}')">${s.label}</button>`;
+  for (const s of tabs) html += `<button class="${pessoalSub === s.id ? 'active' : ''}" onclick="onPessoalSub('${s.id}')">${esc(s.label)}</button>`;
   html += `</div>`;
   html += `<div class="inline-form" style="margin-top:-6px">
     <button class="btn ghost" style="padding:5px 10px" onclick="onAddPessoalCategory()">+ Categoria</button>
@@ -2324,7 +2385,7 @@ function onRenameSimplePanel(key) {
 
 function simpleListPanel(key) {
   const list = STATE.personal[key];
-  let html = `<div class="card"><div class="card-title" style="display:flex;align-items:center;gap:6px">${simpleLabel(key)}
+  let html = `<div class="card"><div class="card-title" style="display:flex;align-items:center;gap:6px">${esc(simpleLabel(key))}
     <button class="nav-manage-btn" style="width:18px;height:18px" onclick="onRenameSimplePanel('${key}')" title="Renomear">${svgIcon('edit', 11)}</button>
   </div>`;
   html += `<div class="inline-form"><input type="text" id="new-${key}" placeholder="Adicionar item..."><button class="btn" onclick="onAddSimple('${key}')">+</button></div>`;
@@ -2333,7 +2394,7 @@ function simpleListPanel(key) {
   for (const item of list) {
     html += `<div class="row-item ${item.status === 'concluido' ? 'done' : ''}">
       <div class="check-circle ${item.status === 'concluido' ? 'checked' : ''}" onclick="onTogglePersonal('${key}','${item.id}')">${item.status === 'concluido' ? '✓' : ''}</div>
-      <span class="r-text">${item.texto}</span>
+      <span class="r-text">${esc(item.texto)}</span>
       <button class="btn ghost" style="padding:3px 8px" onclick="onRemovePersonal('${key}','${item.id}')">✕</button>
     </div>`;
   }
@@ -2344,7 +2405,7 @@ function valueListPanel(label, path, opts) {
   opts = opts || {};
   const list = personalListRef(path);
   const idPrefix = path.replace('.', '-');
-  let html = `<div class="card">${opts.titleKey ? editableTitle(opts.titleKey) : `<div class="card-title">${label}</div>`}`;
+  let html = `<div class="card">${opts.titleKey ? editableTitle(opts.titleKey) : `<div class="card-title">${esc(label)}</div>`}`;
   html += `<div class="inline-form"><input type="text" id="new-txt-${idPrefix}" placeholder="Descrição...">`;
   if (opts.withValor) html += `<input type="number" id="new-val-${idPrefix}" placeholder="Valor R$" style="width:100px">`;
   if (opts.withData) html += `<input type="date" id="new-date-${idPrefix}">`;
@@ -2354,7 +2415,7 @@ function valueListPanel(label, path, opts) {
   for (const item of list) {
     html += `<div class="row-item ${item.status === 'concluido' ? 'done' : ''}">
       <div class="check-circle ${item.status === 'concluido' ? 'checked' : ''}" onclick="onTogglePersonal('${path}','${item.id}')">${item.status === 'concluido' ? '✓' : ''}</div>
-      <span class="r-text">${item.texto}</span>
+      <span class="r-text">${esc(item.texto)}</span>
       <span class="r-meta">${item.valor ? 'R$ ' + item.valor : ''} ${item.data ? '· ' + item.data : ''}</span>
       <label style="font-size:10.5px;display:flex;align-items:center;gap:3px;color:var(--text-muted);cursor:pointer">
         <input type="checkbox" ${item.compartilhada ? 'checked' : ''} onchange="onToggleSharedPersonal('${path}','${item.id}')"> compartilhada
@@ -2409,7 +2470,7 @@ function renderFinancas() {
   const despNow = despesasByMonth(mkNow), despPrev = despesasByMonth(mkPrev);
   const econNow = recNow - despNow, econPrev = recPrev - despPrev;
 
-  let html = `<div class="content-header"><h1>${navLabel('financas')}</h1><div class="sub">receitas, despesas, contas a pagar e orçamento</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(navLabel('financas'))}</h1><div class="sub">receitas, despesas, contas a pagar e orçamento</div></div>`;
   html += `<div class="utabs">
     <button class="${financeSub === 'overview' ? 'active' : ''}" onclick="onFinanceSub('overview')">Visão Geral</button>
     <button class="${financeSub === 'contas' ? 'active' : ''}" onclick="onFinanceSub('contas')">Contas a Pagar</button>
@@ -2421,16 +2482,16 @@ function renderFinancas() {
     if (upcoming) {
       html += `<div class="card" style="display:flex;align-items:center;gap:10px;padding:14px 18px">
         ${svgIcon('alert', 16)}
-        <span style="font-size:13px"><b>Próxima conta:</b> ${upcoming.texto} — ${fmtMoney(upcoming.valor || 0)} em ${upcoming.data}</span>
+        <span style="font-size:13px"><b>Próxima conta:</b> ${esc(upcoming.texto)} — ${fmtMoney(upcoming.valor || 0)} em ${upcoming.data}</span>
         <button class="see-more" style="margin-left:auto" onclick="onFinanceSub('contas')">Ver contas ${svgIcon('arrowRight', 13)}</button>
       </div>`;
     }
 
-    const catData = STATE.finance.categorias
+    const catData = [...new Set(transacoesByMonth(mkNow).filter(t => t.tipo === 'despesa').map(t => t.categoria))]
       .map(cat => ({ cat, value: gastoPorCategoria(cat) }))
       .filter(x => x.value > 0)
       .sort((a, b) => b.value - a.value);
-    const totalGasto = catData.reduce((s, x) => s + x.value, 0);
+    const totalGasto = despNow;
 
     const renderers = {
       saldoTotal: () => financeStatCard('cardSaldoTotal', saldoTotal(), null),
@@ -2450,7 +2511,7 @@ function renderFinancas() {
             <div style="flex:1;min-width:160px;display:flex;flex-direction:column;gap:7px">
               ${catData.map(x => `<div style="display:flex;align-items:center;gap:7px;font-size:12px">
                 <span style="width:9px;height:9px;border-radius:50%;background:${financeCategoryColor(x.cat)};flex-shrink:0"></span>
-                <span style="flex:1">${x.cat}</span>
+                <span style="flex:1">${esc(x.cat)}</span>
                 <span style="color:var(--text-muted)">${Math.round(x.value / totalGasto * 100)}%</span>
               </div>`).join('')}
             </div>
@@ -2472,7 +2533,7 @@ function renderFinancas() {
           const sign = t.tipo === 'receita' ? '+' : '−';
           const color = t.tipo === 'receita' ? 'var(--mint-text)' : 'var(--red-text)';
           h += `<div class="row-item">
-            <span class="r-text"><b>${t.categoria}</b>${t.obs ? ' — ' + t.obs : ''}</span>
+            <span class="r-text"><b>${esc(t.categoria)}</b>${t.obs ? ' — ' + esc(t.obs) : ''}</span>
             <span class="r-meta" style="color:${color};font-weight:700">${sign} ${fmtMoney(t.valor)}</span>
             <span class="r-meta">${t.data}</span>
             <button class="btn ghost" style="padding:3px 8px" onclick="onRemoveTransacao('${t.id}')">✕</button>
@@ -2492,7 +2553,7 @@ function renderFinancas() {
           <option value="receita">Receita</option>
         </select>
         <select id="tx-categoria" style="font-size:12.5px;border:1px solid var(--border);background:var(--bg-soft);border-radius:var(--radius-sm);padding:8px 12px;color:var(--text)">
-          ${STATE.finance.categorias.map(c => `<option value="${c}">${c}</option>`).join('')}
+          ${STATE.finance.categorias.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
         </select>
         <input type="number" id="tx-valor" placeholder="Valor (R$)" style="width:120px">
         <input type="date" id="tx-data" value="${todayISO()}">
@@ -2517,11 +2578,11 @@ function renderFinancas() {
       const pct = limite > 0 ? Math.min(100, Math.round((gasto / limite) * 100)) : 0;
       html += `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:6px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <b>${cat}</b>
+          <b>${esc(cat)}</b>
           <div style="display:flex;align-items:center;gap:6px">
             <span class="r-meta">${fmtMoney(gasto)} /</span>
-            <input type="number" class="field-sm" value="${limite || ''}" placeholder="limite" style="width:90px" onchange="onSetOrcamento('${cat}', this.value)">
-            <button class="btn ghost" style="padding:3px 8px" onclick="onRemoveFinanceCategoria('${cat}')">✕</button>
+            <input type="number" class="field-sm" value="${limite || ''}" placeholder="limite" style="width:90px" data-cat="${esc(cat)}" onchange="onSetOrcamento(this.dataset.cat, this.value)">
+            <button class="btn ghost" style="padding:3px 8px" data-cat="${esc(cat)}" onclick="onRemoveFinanceCategoria(this.dataset.cat)">✕</button>
           </div>
         </div>
         <div style="height:6px;background:var(--bg-soft);border-radius:4px;overflow:hidden">
@@ -2542,8 +2603,9 @@ function onAddTransacao() {
   const valor = parseFloat(document.getElementById('tx-valor').value);
   const data = document.getElementById('tx-data').value || todayISO();
   const obs = document.getElementById('tx-obs').value.trim();
-  if (!valor || valor <= 0) return;
-  addTransacao(tipo, categoria, valor, data, obs);
+  const cents = centavos(valor);
+  if (!categoria || !Number.isSafeInteger(cents) || cents <= 0) return;
+  addTransacao(tipo, categoria, cents / 100, data, obs);
   renderFinancas();
   renderSidebar();
 }
@@ -2580,7 +2642,7 @@ function periodSwitch(current, onclickName) {
   return `<div class="period-switch">${PERIOD_OPTIONS.map(p => `<button class="${current === p.id ? 'active' : ''}" onclick="${onclickName}(${p.id})">${p.label}</button>`).join('')}</div>`;
 }
 function renderFitness() {
-  let html = `<div class="content-header"><h1>${navLabel('fitness')}</h1><div class="sub">treinos e medidas corporais</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(navLabel('fitness'))}</h1><div class="sub">treinos e medidas corporais</div></div>`;
   html += `<div class="utabs">
     <button class="${fitnessSub === 'treinos' ? 'active' : ''}" onclick="onFitnessSub('treinos')">Treinos</button>
     <button class="${fitnessSub === 'medidas' ? 'active' : ''}" onclick="onFitnessSub('medidas')">Medidas</button>
@@ -2588,7 +2650,7 @@ function renderFitness() {
 
   if (fitnessSub === 'treinos') {
     const exercises = distinctExercises();
-    if (!fitnessExercise && exercises.length) fitnessExercise = exercises[exercises.length - 1];
+    if (!exercises.includes(fitnessExercise)) fitnessExercise = exercises[exercises.length - 1] || null;
 
     html += `<div class="card">
       ${editableTitle('cardRegistrarTreino')}
@@ -2622,7 +2684,7 @@ function renderFitness() {
         } else {
           h += `<div class="inline-form" style="margin-bottom:10px">
             <select id="wo-exercise-select" onchange="onSelectExercise(this.value)" style="font-size:12.5px;border:1px solid var(--border);background:var(--bg-soft);border-radius:var(--radius-sm);padding:8px 12px;color:var(--text)">
-              ${exercises.map(e => `<option value="${e}" ${e === fitnessExercise ? 'selected' : ''}>${e}</option>`).join('')}
+              ${exercises.map(e => `<option value="${esc(e)}" ${e === fitnessExercise ? 'selected' : ''}>${esc(e)}</option>`).join('')}
             </select>
             ${periodSwitch(fitnessPeriod, 'onFitnessPeriod')}
           </div>`;
@@ -2639,7 +2701,7 @@ function renderFitness() {
           const { primary, secondary } = workoutMuscles(w);
           const tags = [...primary.map(g => `<span class="pill origin">${g}</span>`), ...secondary.map(g => `<span class="pill normal">${g}</span>`)].join(' ');
           h += `<div class="row-item">
-            <span class="r-text"><b>${w.exercicio}</b> — ${w.series}x${w.reps} · ${w.carga}kg ${tags}</span>
+            <span class="r-text"><b>${esc(w.exercicio)}</b> — ${w.series}x${w.reps} · ${w.carga}kg ${tags}</span>
             <span class="r-meta">${w.data}</span>
             <button class="btn ghost" style="padding:3px 8px" onclick="onRemoveWorkout('${w.id}')">✕</button>
           </div>`;
@@ -2746,7 +2808,7 @@ function onRemoveMedida(id) { removeMedida(id); renderFitness(); renderSidebar()
 
 /* ---------------- rendering: JOGOS ---------------- */
 function renderJogos() {
-  let html = `<div class="content-header"><h1>${navLabel('jogos')}</h1><div class="sub">times acompanhados · fuso Cuiabá/MT (UTC-4)</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(navLabel('jogos'))}</h1><div class="sub">times acompanhados · fuso Cuiabá/MT (UTC-4)</div></div>`;
   for (const [teamId, team] of Object.entries(TEAMS)) {
     html += `<div class="card"><div class="card-title">${team.nome}</div><div class="card-sub">${team.liga}</div>`;
     if (!team.fixtures.length) html += `<div class="empty-note">sem jogos confirmados no momento — recheck em breve.</div>`;
@@ -2783,7 +2845,7 @@ function renderQuadro() {
   }
   const all = [...workShared, ...personalShared, ...customShared];
 
-  let html = `<div class="content-header"><h1>${navLabel('quadro')}</h1><div class="sub">tarefas compartilhadas / que dependem de terceiros, de qualquer área</div></div>`;
+  let html = `<div class="content-header"><h1>${esc(navLabel('quadro'))}</h1><div class="sub">tarefas compartilhadas / que dependem de terceiros, de qualquer área</div></div>`;
   html += `<div class="card"><div class="kanban">`;
   for (const col of STATUS_COLS) {
     html += `<div class="kanban-col"><h4>${editableTh(col.key)}</h4><div class="col-body">`;
@@ -2791,8 +2853,8 @@ function renderQuadro() {
     if (!items.length) html += `<div class="empty-note">vazio</div>`;
     for (const i of items) {
       html += `<div class="task-card">
-        <div class="t-title">${i.texto}</div>
-        <div class="t-meta"><span class="pill origin">${i.origin}</span></div>
+        <div class="t-title">${esc(i.texto)}</div>
+        <div class="t-meta"><span class="pill origin">${esc(i.origin)}</span></div>
         <div class="t-actions">
           <button onclick="onMoveQuadro('${i.kind}','${i.id}','${i.path || ''}',-1)" ${i.status === 'a_fazer' ? 'disabled' : ''}>◀</button>
           <button onclick="onMoveQuadro('${i.kind}','${i.id}','${i.path || ''}',1)" ${i.status === 'concluido' ? 'disabled' : ''}>▶</button>
@@ -2826,7 +2888,7 @@ function onMoveQuadro(kind, id, path, dir) {
 
 /* ---------------- view switching ---------------- */
 function switchView(view) {
-  const isCustom = !!STATE.customTabs[view];
+  const isCustom = Object.hasOwn(STATE.customTabs, view);
   if (!TABS.includes(view) && !isCustom) view = 'hoje';
   currentView = view;
   for (const t of TABS) document.getElementById(`view-${t}`).classList.toggle('hidden', t !== view);
@@ -2903,23 +2965,32 @@ function openSettings() {
   modal.classList.remove('hidden');
 }
 function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
-function onLeadMinutesChange(v) { STATE.notif.leadMinutes = Math.max(1, parseInt(v, 10) || 15); saveState(); }
+function onLeadMinutesChange(v) { STATE.notif.leadMinutes = Math.min(120, Math.max(1, parseInt(v, 10) || 15)); saveState(); }
 async function requestNotifPermission() {
   if (!('Notification' in window)) return;
   await Notification.requestPermission();
+  checkNotifications();
   openSettings();
 }
 
 /* ---------------- notifications ---------------- */
-function fireNotification(title, body) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-    navigator.serviceWorker.ready.then(reg => reg.showNotification(title, { body, icon: 'icons/icon.svg' })).catch(() => { new Notification(title, { body }); });
-  } else {
-    new Notification(title, { body });
-  }
+const pendingNotifications = new Set();
+async function fireNotification(log, key, title, body) {
+  if (log[key] || pendingNotifications.has(key)) return;
+  pendingNotifications.add(key);
+  try {
+    const reg = await workerRegistration;
+    if (reg && reg.showNotification) {
+      try { await reg.showNotification(title, { body, icon: 'icons/icon.svg' }); }
+      catch { new Notification(title, { body }); }
+    } else new Notification(title, { body });
+    log[key] = true;
+    saveState();
+  } catch (error) { console.warn('Falha ao enviar notificação', error); }
+  finally { pendingNotifications.delete(key); }
 }
 function checkNotifications() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const dateISO = todayISO();
@@ -2928,22 +2999,14 @@ function checkNotifications() {
     const start = timeToMin(b.hora_inicio);
     if (start === nowMin) {
       const key = dateISO + '_' + b.id;
-      if (!STATE.notif.notifiedBlocks[key]) {
-        fireNotification('Rotina', `Começando agora: ${b.nome}`);
-        STATE.notif.notifiedBlocks[key] = true;
-        saveState();
-      }
+      fireNotification(STATE.notif.notifiedBlocks, key, 'Rotina', `Começando agora: ${b.nome}`);
     }
   }
 
   for (const t of STATE.workTasks) {
     if (t.prazo === dateISO && t.status !== 'concluido') {
       const key = dateISO + '_' + t.id;
-      if (!STATE.notif.notifiedTasks[key]) {
-        fireNotification('Prazo hoje', t.titulo);
-        STATE.notif.notifiedTasks[key] = true;
-        saveState();
-      }
+      fireNotification(STATE.notif.notifiedTasks, key, 'Prazo hoje', t.titulo);
     }
   }
 
@@ -2953,14 +3016,20 @@ function checkNotifications() {
     const lead = STATE.notif.leadMinutes || 15;
     const key = dateISO + '_' + g.teamId + '_' + g.hora;
     if (nowMin >= start - lead && nowMin < start && !STATE.notif.notifiedGames[key]) {
-      fireNotification('Jogo em breve', `${g.teamNome} x ${g.adversario} às ${g.hora}`);
-      STATE.notif.notifiedGames[key] = true;
-      saveState();
+      fireNotification(STATE.notif.notifiedGames, key, 'Jogo em breve', `${g.teamNome} x ${g.adversario} às ${g.hora}`);
     }
   }
 }
 
+/* outra aba salvou: adota o estado dela, senão a próxima gravação daqui seria recusada */
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORE_KEY || e.newValue === null) return;
+  STATE = loadState();
+  switchView(currentView);
+});
+
 /* ---------------- init ---------------- */
+let workerRegistration;
 function init() {
   document.querySelector('.rail-logo').innerHTML = svgIcon('asterisk', 18);
   document.getElementById('mobile-toggle').innerHTML = svgIcon('menu', 18);
@@ -2982,12 +3051,23 @@ function init() {
   const initial = (window.location.hash || '#hoje').replace('#', '');
   switchView(initial);
 
+  if ('serviceWorker' in navigator) {
+    workerRegistration = navigator.serviceWorker.register('sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .catch(error => { console.warn('Falha ao registrar service worker', error); });
+  }
+  let day = todayISO();
   setInterval(() => {
+    if (day !== todayISO()) {
+      day = todayISO();
+      refreshTiers();
+      if (currentView === 'rotina') renderRotina();
+      renderSidebar();
+    }
     checkNotifications();
     if (currentView === 'hoje') { renderHoje(); renderSidebar(); }
   }, 30000);
   checkNotifications();
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 document.addEventListener('DOMContentLoaded', init);

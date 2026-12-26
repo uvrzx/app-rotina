@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotina2026-v1';
+const CACHE_NAME = 'rotina2026-v2';
 const ASSETS = [
   '.',
   'index.html',
@@ -10,32 +10,45 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(ASSETS.map(path => new Request(path, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+      Promise.all(keys.filter(k => /^rotina2026-v\d+$/.test(k) && k !== CACHE_NAME).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
+  const url = new URL(event.request.url);
+  url.search = '';
+  url.hash = ''; // o app navega por #tela: sem isto a página não sai do cache quando está offline
+  if (!ASSETS.some(path => new URL(path, self.registration.scope).href === url.href)) return;
+  event.respondWith((async () => {
+    let response;
+    try {
+      response = await fetch(event.request, { cache: 'no-cache' });
+    } catch (error) {
+      const cached = await caches.match(url.href, { cacheName: CACHE_NAME });
       if (cached) return cached;
-      return fetch(event.request).then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        return res;
-      }).catch(() => cached);
-    })
-  );
+      throw error;
+    }
+    if (response.ok) {
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(url.href, response.clone());
+      } catch (error) { console.warn('Falha ao atualizar cache', error); }
+    } else {
+      return await caches.match(url.href, { cacheName: CACHE_NAME }).catch(() => null) || response;
+    }
+    return response;
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
