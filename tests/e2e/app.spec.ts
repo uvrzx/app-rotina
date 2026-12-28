@@ -12,7 +12,7 @@ async function launch(): Promise<Page> {
   app = await _electron.launch({
     // Contêiner de CI roda como root, onde o sandbox do Chromium não sobe.
     args: ['.', '--lang=pt-BR', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
-    env: { ...process.env, ROTINA_DATA_DIR: dir } as Record<string, string>,
+    env: { ...process.env, ROTINA_DATA_DIR: dir },
   });
   const page = await app.firstWindow();
   page.on('pageerror', (e) => errors.push(e.message));
@@ -26,7 +26,7 @@ async function quit() {
   await closing;
   app = undefined;
 }
-const saved = () => JSON.parse(readFileSync(join(dir, 'rotina.json'), 'utf8')) as Record<string, never>;
+const saved = () => JSON.parse(readFileSync(join(dir, 'rotina.json'), 'utf8')) as { workTasks: unknown[]; finance: { contas: { data: string }[] } };
 const go = (page: Page, route: string) => page.evaluate((r) => { location.hash = r; }, route);
 
 test.beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'rotina-e2e-')); errors = []; });
@@ -64,7 +64,7 @@ test('cria, edita, arrasta, desfaz e lembra de tudo depois de fechar', async () 
   await expect(card).toHaveCount(1);
 
   await quit();
-  expect(saved()['workTasks']).toMatchObject([{ titulo: 'Gravar episódio', status: 'em_andamento', notas: 'Levar o microfone' }]);
+  expect(saved().workTasks).toMatchObject([{ titulo: 'Gravar episódio', status: 'em_andamento', notas: 'Levar o microfone' }]);
   page = await launch();
   await go(page, 'trabalho');
   await expect(page.locator('.column[data-status="em_andamento"] .task-card')).toHaveCount(1);
@@ -110,6 +110,7 @@ test('personaliza os blocos: mover, redimensionar, remover e adicionar', async (
   await page.mouse.up();
   await expect.poll(order).toEqual([before[0], 'jogosHoje', 'progresso', ...before.slice(2).filter((id) => id !== 'jogosHoje')]);
 
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
   await page.locator('[data-block=jogosHoje] .block-resize').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-block=jogosHoje]')).toHaveAttribute('style', /--span: ?5/);
@@ -125,13 +126,13 @@ test('paga conta mensal, registra treino pela busca e abre todas as telas', asyn
   await page.getByRole('textbox', { name: 'Nova conta' }).fill('Internet');
   await page.getByRole('textbox', { name: 'Valor' }).fill('120,50');
   await page.locator('.quick-add input[type=date]').fill('2027-01-10');
-  await page.getByText('Mensal').click();
+  await page.getByText('Mensal', { exact: true }).click();
   await page.keyboard.press('Enter');
   await page.getByRole('checkbox', { name: 'Concluir Internet' }).first().click();
   await page.getByRole('button', { name: 'Lançar como despesa' }).click();
   await expect(page.getByLabel('Valor (R$)')).toHaveValue('120,5');
   await page.getByRole('button', { name: 'Registrar' }).click();
-  await expect.poll(() => (saved()['finance'] as { contas: { data: string }[]; transacoes: unknown[] }).contas.map((c) => c.data)).toEqual(['2027-01-10', '2027-02-10']);
+  await expect.poll(() => saved().finance.contas.map((c) => c.data)).toEqual(['2027-01-10', '2027-02-10']);
 
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox').fill('flexao de braco');

@@ -1,7 +1,7 @@
 import {
   Asterisk, Flame, Clock, MoreHorizontal, PanelLeft, Pencil, Search, Settings, Share2, SlidersHorizontal, Trash2, TriangleAlert, Undo2,
 } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { go, usePref } from '../core/hooks';
 import { bestStreak } from '../core/routine';
 import { newId } from '../core/state';
@@ -17,11 +17,18 @@ import { attention, dueEntries, navEntries, subItems, type SubItem } from './nav
 export const usePanel = () => usePref<boolean>('painel', true);
 const mod = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl';
 
+/** Mantém o item ativo à vista quando a barra rola (janela baixa ou celular). */
+function useActiveInView(root: RefObject<HTMLElement | null>, active: string | undefined): void {
+  useEffect(() => { root.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [root, active]);
+}
+
 export function Rail({ area }: { area: string }) {
   const state = useStore();
+  const root = useRef<HTMLElement>(null);
+  useActiveInView(root, area);
   useGames();
   return (
-    <nav className="rail" aria-label="Áreas">
+    <nav className="rail" aria-label="Áreas" ref={root}>
       <Asterisk className="rail-logo" size={22} strokeWidth={2.6} aria-hidden />
       <div className="rail-items">
         {navEntries(state).filter((n) => n.visible).map((n) => {
@@ -138,6 +145,7 @@ export function Panel({ area, sub }: { area: string; sub: string }) {
   const idOf = (item: SubItem) => item.route.slice(area.length + 1);
   const preview = useDragSort({ root: list, layout: 'list', enabled: !!editor?.reorder, onDrop: ({ id, before }) => editor?.reorder?.(id, before) });
   const activeSub = items.some((i) => idOf(i) === sub) ? sub : items[0] && idOf(items[0]);
+  useActiveInView(list, activeSub);
 
   const entries = allEntries(state);
   const status = [

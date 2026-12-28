@@ -7,7 +7,6 @@ export const PERIODS: { id: number; label: string }[] = [
   { id: 30, label: '30d' }, { id: 90, label: '90d' }, { id: 365, label: '1 ano' }, { id: 0, label: 'Tudo' },
 ];
 
-const HEIGHT = 190;
 const PAD = { top: 14, right: 14, bottom: 24, left: 52 };
 
 /** Passo "redondo" (1, 2 ou 5 × 10ⁿ) para o eixo. */
@@ -25,11 +24,11 @@ export function LineChart({ points, days, format, formatAxis = format, label }: 
   format: (value: number) => string; formatAxis?: (value: number) => string;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     if (!box.current) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)));
+    const observer = new ResizeObserver(([entry]) => { if (entry) setSize({ width: Math.round(entry.contentRect.width), height: Math.round(entry.contentRect.height) }); });
     observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
@@ -46,14 +45,14 @@ export function LineChart({ points, days, format, formatAxis = format, label }: 
     const low = scale[0] ?? 0;
     const high = scale.at(-1) ?? 1;
     const px = (p: { x: ISODate }) => (visible.length === 1 ? (PAD.left + width - PAD.right) / 2 : PAD.left + (daysBetween(first.x, p.x) / span) * (width - PAD.left - PAD.right));
-    const py = (value: number) => PAD.top + (1 - (value - low) / (high - low || 1)) * (HEIGHT - PAD.top - PAD.bottom);
+    const py = (value: number) => PAD.top + (1 - (value - low) / (high - low || 1)) * (height - PAD.top - PAD.bottom);
     const line = visible.map((p, i) => `${i ? 'L' : 'M'}${px(p).toFixed(1)},${py(p.y).toFixed(1)}`).join('');
-    const base = HEIGHT - PAD.bottom;
+    const base = height - PAD.bottom;
     const active = hover === null ? undefined : visible[hover];
     chart = (
       <>
         <svg
-          width={width} height={HEIGHT} role="img"
+          width={width} height={height} role="img"
           aria-label={`${label}: de ${format(first.y)} em ${formatDayYear(first.x)} a ${format(last.y)} em ${formatDayYear(last.x)}`}
           onPointerLeave={() => setHover(null)}
           onPointerMove={(e) => {
@@ -69,8 +68,8 @@ export function LineChart({ points, days, format, formatAxis = format, label }: 
               <text x={PAD.left - 8} y={py(t) + 4} textAnchor="end" className="chart-text">{formatAxis(t)}</text>
             </g>
           ))}
-          <text x={px(first)} y={HEIGHT - 6} textAnchor={visible.length === 1 ? 'middle' : 'start'} className="chart-text">{formatDay(first.x)}</text>
-          {visible.length > 1 && <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" className="chart-text">{formatDay(last.x)}</text>}
+          <text x={px(first)} y={height - 6} textAnchor={visible.length === 1 ? 'middle' : 'start'} className="chart-text">{formatDay(first.x)}</text>
+          {visible.length > 1 && <text x={width - PAD.right} y={height - 6} textAnchor="end" className="chart-text">{formatDay(last.x)}</text>}
           {visible.length > 1 && <path d={`${line}L${px(last)},${base}L${px(first)},${base}Z`} className="chart-area" />}
           <path d={line} pathLength={1} className="chart-line" />
           {visible.length <= 40 && visible.map((p) => <circle key={p.x} cx={px(p)} cy={py(p.y)} r={3} className="chart-dot" />)}

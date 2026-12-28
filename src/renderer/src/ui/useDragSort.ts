@@ -73,29 +73,38 @@ export function useDragSort({ root, layout, enabled = true, onDrop }: {
       let target: DropTarget | null = null;
       let point = { x: down.clientX, y: down.clientY };
       let frame = 0;
-      let settledUntil = 0;
+      let moved = false;
       const grab = item.getBoundingClientRect();
 
+      /** Posição final no layout, sem o deslocamento da animação em curso. */
+      const settledRect = (el: HTMLElement) => {
+        const base = container.getBoundingClientRect();
+        return new DOMRect(base.left + el.offsetLeft - container.offsetLeft, base.top + el.offsetTop - container.offsetTop, el.offsetWidth, el.offsetHeight);
+      };
+
       const locate = () => {
+        // Com o ponteiro parado nada muda: senão itens de tamanhos diferentes ficariam trocando de lugar.
+        if (!moved) return;
+        moved = false;
         const { x, y } = point;
         const zone = document.elementsFromPoint(x, y).find((el) => el.closest('[data-drop]') && container.contains(el))?.closest<HTMLElement>('[data-drop]');
-        if (!zone || performance.now() < settledUntil) return;
+        if (!zone) return;
         const others = [...zone.querySelectorAll<HTMLElement>('[data-drag]')].filter((el) => el.dataset['drag'] !== id);
         let next: HTMLElement | undefined;
         if (layout === 'list') {
-          next = others.find((el) => { const r = el.getBoundingClientRect(); return y < r.top + r.height / 2; });
+          next = others.find((el) => { const r = settledRect(el); return y < r.top + r.height / 2; });
         } else {
-          const over = others.findIndex((el) => { const r = el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+          const over = others.findIndex((el) => { const r = settledRect(el); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
           const hovered = others[over];
           if (!hovered) return;
-          const r = hovered.getBoundingClientRect();
-          next = x < r.left + r.width / 2 ? hovered : others[over + 1];
+          const r = settledRect(hovered);
+          // Bloco que ocupa a linha inteira só tem "antes" e "depois" na vertical.
+          const firstHalf = r.width > container.offsetWidth * 0.9 ? y < r.top + r.height / 2 : x < r.left + r.width / 2;
+          next = firstHalf ? hovered : others[over + 1];
         }
         const found: DropTarget = { id, container: zone.dataset['drop'] ?? '', before: next?.dataset['drag'] ?? null };
         if (target?.container === found.container && target.before === found.before) return;
         target = found;
-        // Espera a animação assentar; sem isso, itens de tamanhos diferentes ficam trocando de lugar.
-        settledUntil = performance.now() + animationMs(layout === 'grid' ? 240 : 60);
         setPreview(found);
       };
 
@@ -103,8 +112,10 @@ export function useDragSort({ root, layout, enabled = true, onDrop }: {
         const scroller = container.closest('[data-scroll]');
         if (scroller) {
           const box = scroller.getBoundingClientRect();
+          const before = scroller.scrollTop;
           if (point.y < box.top + 60) scroller.scrollBy(0, -10);
           else if (point.y > box.bottom - 60) scroller.scrollBy(0, 10);
+          if (scroller.scrollTop !== before) moved = true;
         }
         locate();
         frame = requestAnimationFrame(tick);
@@ -113,6 +124,7 @@ export function useDragSort({ root, layout, enabled = true, onDrop }: {
       const lift = () => {
         ghost = item.cloneNode(true) as HTMLElement;
         ghost.removeAttribute('data-drag');
+        ghost.inert = true;
         ghost.classList.add('drag-ghost');
         Object.assign(ghost.style, { left: `${grab.left}px`, top: `${grab.top}px`, width: `${grab.width}px`, height: `${grab.height}px` });
         document.body.append(ghost);
@@ -129,6 +141,7 @@ export function useDragSort({ root, layout, enabled = true, onDrop }: {
       const onMove = (move: PointerEvent) => {
         if (move.pointerId !== down.pointerId) return;
         point = { x: move.clientX, y: move.clientY };
+        moved = true;
         const dx = point.x - down.clientX;
         const dy = point.y - down.clientY;
         if (!ghost) {
@@ -163,7 +176,7 @@ export function useDragSort({ root, layout, enabled = true, onDrop }: {
       const controller = new AbortController();
       const { signal } = controller;
       window.addEventListener('pointermove', onMove, { signal });
-      window.addEventListener('pointerup', (up) => { if (up.pointerId === down.pointerId) finish(true); }, { signal });
+      window.addEventListener('pointerup', (up) => { if (up.pointerId !== down.pointerId) return; if (ghost) locate(); finish(true); }, { signal });
       window.addEventListener('pointercancel', () => finish(false), { signal });
       window.addEventListener('blur', () => finish(false), { signal });
       window.addEventListener('keydown', (key) => { if (key.key === 'Escape') { key.stopPropagation(); finish(false); } }, { signal, capture: true });
