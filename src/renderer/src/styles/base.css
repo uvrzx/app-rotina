@@ -10,7 +10,7 @@
   --amber-bg: #f7e8c6; --amber: #7d5a0c; --amber-solid: #d19a2a;
   --purple-bg: #e5dff2; --purple: #5f4a94; --purple-solid: #8b74c9;
   --orange-bg: #f7e0cf; --orange: #8f4d18; --orange-solid: #d98246;
-  --pink-bg: #f6dde8; --pink: #93375f; --pink-solid: #cf6f9b;
+  --pink-solid: #cf6f9b;
   --red-bg: #f9dcd6; --red: #a83a20; --red-solid: #d2583b;
   --plain-bg: #e6e6e3; --plain: #55555b; --plain-solid: #9a9aa0;
   --shadow: 0 1px 2px rgb(20 20 20 / .04), 0 6px 20px rgb(20 20 20 / .05);
@@ -27,7 +27,7 @@
   --amber-bg: rgb(216 175 88 / .18); --amber: #e8c480; --amber-solid: #d8a848;
   --purple-bg: rgb(158 138 214 / .2); --purple: #c5b6ee; --purple-solid: #9c86d6;
   --orange-bg: rgb(212 144 88 / .2); --orange: #eeb387; --orange-solid: #dc8d55;
-  --pink-bg: rgb(207 111 155 / .2); --pink: #eda9c6; --pink-solid: #d57fa7;
+  --pink-solid: #d57fa7;
   --red-bg: rgb(224 102 80 / .2); --red: #f39a84; --red-solid: #e0694c;
   --plain-bg: rgb(255 255 255 / .09); --plain: #b4b4ba; --plain-solid: #77777d;
   --shadow: 0 0 0 1px rgb(255 255 255 / .05);

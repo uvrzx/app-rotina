@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { go, useNow, useRoute } from './core/hooks';
-import { runReminders } from './core/reminders';
+import { runReminders } from './shell/reminders';
 import { getState, undo, useStore } from './core/store';
 import { FinancePage } from './features/financas/FinancePage';
 import { FitnessPage } from './features/fitness/FitnessPage';

@@ -1,15 +1,13 @@
 import { GripVertical, Minus, Plus } from 'lucide-react';
-import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { label, type LabelKey } from '../core/labels';
-import { BLOCKS } from '../core/state';
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { isLabelKey, label, type LabelKey } from '../core/labels';
+import { insertBefore } from '../core/order';
+import { BLOCKS, COLUMNS, MIN_SPAN } from '../core/state';
 import { update, useStore } from '../core/store';
-import { isLabelKey } from '../core/tasks';
 import { act } from './overlay';
 import { cx, EditableText, IconButton } from './kit';
 import { useDragSort, withPreview } from './useDragSort';
 
-const COLUMNS = 12;
-const MIN_SPAN = 3;
 
 export interface BlockDef {
   body: ReactNode;
@@ -37,17 +35,13 @@ export function Blocks({ ctx, blocks, editing }: { ctx: string; blocks: Record<s
   const root = useRef<HTMLDivElement>(null);
   const defaults = BLOCKS[ctx] ?? {};
   const layout = (state.blockLayout[ctx] ?? Object.keys(defaults)).filter((id) => blocks[id]);
-  const span = (id: string) => state.blockSizes[ctx]?.[id] ?? defaults[id] ?? COLUMNS;
+  const [resizing, setResizing] = useState<{ id: string; columns: number } | null>(null);
+  const span = (id: string) => (resizing?.id === id ? resizing.columns : null) ?? state.blockSizes[ctx]?.[id] ?? defaults[id] ?? COLUMNS;
   const nameOf = (id: string) => blocks[id]?.title?.value ?? label(state, labelKey(id));
 
-  const move = (id: string, before: string | null) => update((s) => {
-    const rest = layout.filter((x) => x !== id);
-    s.blockLayout[ctx] = rest.toSpliced(before === null ? rest.length : rest.indexOf(before), 0, id);
-  });
-  const resize = (id: string, columns: number) => {
-    const next = Math.min(COLUMNS, Math.max(MIN_SPAN, columns));
-    if (next !== span(id)) update((s) => { (s.blockSizes[ctx] ??= {})[id] = next; });
-  };
+  const move = (id: string, before: string | null) => update((s) => { s.blockLayout[ctx] = insertBefore(layout, id, before, (x) => x); });
+  const fit = (columns: number) => Math.min(COLUMNS, Math.max(MIN_SPAN, columns));
+  const resize = (id: string, columns: number) => update((s) => { (s.blockSizes[ctx] ??= {})[id] = fit(columns); });
   const preview = useDragSort({ root, layout: 'grid', enabled: editing, onDrop: ({ id, before }) => move(id, before) });
   const missing = Object.keys(blocks).filter((id) => !layout.includes(id));
 
@@ -65,8 +59,13 @@ export function Blocks({ ctx, blocks, editing }: { ctx: string; blocks: Record<s
     if (!grid || !card) return;
     event.stopPropagation();
     handle.setPointerCapture(event.pointerId);
-    handle.onpointermove = (e) => resize(id, Math.round((e.clientX - card.left) / (grid.width / COLUMNS)));
-    handle.onpointerup = handle.onpointercancel = () => { handle.onpointermove = null; };
+    let columns = span(id);
+    handle.onpointermove = (e) => { columns = fit(Math.round((e.clientX - card.left) / (grid.width / COLUMNS))); setResizing({ id, columns }); };
+    handle.onpointerup = handle.onpointercancel = () => {
+      handle.onpointermove = handle.onpointerup = handle.onpointercancel = null;
+      setResizing(null);
+      resize(id, columns);
+    };
   };
 
   return (

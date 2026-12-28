@@ -2,6 +2,7 @@ import { Download, FolderOpen, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Bridge, ThemeChoice } from '../../../shared/bridge';
 import { applyTheme, themeChoice } from '../core/hooks';
+import { clampLead } from '../core/state';
 import { exportState, importState, update, useStore } from '../core/store';
 import { Button, Dialog, Input, Segmented, Toggle } from '../ui/kit';
 import { toast } from '../ui/overlay';
@@ -58,7 +59,7 @@ export function SettingsDialog() {
       <Row title="Avisar antes do jogo">
         <Input
           key={notif.leadMinutes} type="number" min={1} max={120} className="input-small" aria-label="Minutos antes do jogo" defaultValue={notif.leadMinutes}
-          onBlur={(e) => { const value = Math.min(120, Math.max(1, Math.round(e.target.valueAsNumber) || 15)); if (value !== notif.leadMinutes) update((s) => { s.notif.leadMinutes = value; }); else e.target.value = String(value); }}
+          onBlur={(e) => { const value = clampLead(e.target.value ? e.target.valueAsNumber : null); if (value !== notif.leadMinutes) update((s) => { s.notif.leadMinutes = value; }); else e.target.value = String(value); }}
         /><span className="sub">minutos</span>
       </Row>
       {program && (

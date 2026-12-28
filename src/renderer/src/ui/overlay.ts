@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { getState, undo, update } from '../core/store';
-import type { Ref } from '../core/tasks';
+import { setStatus, type Place, type Ref } from '../core/tasks';
+import type { Payment } from '../core/finance';
 import type { ISODate, State, Status, Transaction } from '../core/types';
 
 /** Janela aberta por cima da página. Só existe uma por vez. */
 export type Overlay =
   | { type: 'task'; ref: Exclude<Ref, { kind: 'item' }> }
-  | { type: 'newTask'; at: { kind: 'work'; board: string } | { kind: 'custom'; tab: string; list: string }; status?: Status; prazo?: ISODate | null }
+  | { type: 'newTask'; at: Place; status?: Status; prazo?: ISODate | null }
   | { type: 'item'; ref: Extract<Ref, { kind: 'item' }> }
   | { type: 'routineBlock'; id: string | null; day: number; start?: string }
   | { type: 'transaction'; id: string | null; preset?: Partial<Transaction> }
@@ -57,4 +58,19 @@ export function act(message: string, change: (draft: State) => void): void {
       run: () => { if (getState() === result) undo(); else toast('Já houve outra alteração. Use Ctrl+Z para voltar passo a passo.'); },
     },
   });
+}
+
+export function announcePayment({ bill, next }: Payment): void {
+  toast(`“${bill.texto}” paga${next ? '. A do próximo mês já está na lista' : ''}`, {
+    action: bill.valor === null ? undefined : {
+      label: 'Lançar como despesa',
+      run: () => open({ type: 'transaction', id: null, preset: { valor: bill.valor ?? 0, obs: bill.texto } }),
+    },
+  });
+}
+/** Muda o status de qualquer tarefa ou item, de qualquer tela. */
+export function changeStatus(ref: Ref, status: Status): void {
+  let payment: Payment | undefined;
+  update((s) => { payment = setStatus(s, ref, status); });
+  if (payment) announcePayment(payment);
 }

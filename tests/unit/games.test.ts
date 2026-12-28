@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dueReminders } from '../../src/renderer/src/core/reminders';
+import { dueReminders } from '../../src/renderer/src/shell/reminders';
 import { defaultState } from '../../src/renderer/src/core/state';
 import { clash, gameDay, gameTime, isUpcoming, mergeGames, parseSchedule, type Game } from '../../src/renderer/src/features/jogos/games';
 
@@ -36,13 +36,11 @@ it('lembra uma vez de blocos, prazos e jogos', () => {
   const s = defaultState();
   s.personal.objetivos.push({ id: 'o', texto: 'Matrícula', valor: null, data: '2026-12-28', status: 'a_fazer', compartilhada: false, mensal: false });
   const at = new Date(2026, 11, 28, 12, 2);
-  const found = dueReminders(s, at, [game('a', '2026-12-28T16:10Z')]);
+  const found = dueReminders(s, at, [], [game('a', '2026-12-28T16:10Z')]);
   expect(found.map((r) => r.title)).toEqual(['Almoço', 'Vence hoje', 'Jogo em breve']);
-  s.notif.sent = found.map((r) => r.key);
-  expect(dueReminders(s, at, [])).toEqual([]);
-  s.notif.sent = [];
+  expect(dueReminders(s, at, found.map((r) => r.key), [])).toEqual([]);
   const midnight = game('m', '2026-12-29T04:00Z');
-  expect(dueReminders(s, new Date(2026, 11, 28, 23, 50), [midnight]).map((r) => r.title)).toContain('Jogo em breve');
-  expect(dueReminders(s, new Date(2026, 11, 29, 0, 0), [midnight]).map((r) => r.title)).not.toContain('Jogo em breve');
-  expect(dueReminders(s, new Date(2026, 11, 28, 12, 6), []).map((r) => r.title)).toEqual(['Vence hoje']);
+  expect(dueReminders(s, new Date(2026, 11, 28, 23, 50), [], [midnight]).map((r) => r.title)).toContain('Jogo em breve');
+  expect(dueReminders(s, new Date(2026, 11, 29, 0, 0), [], [midnight]).map((r) => r.title)).not.toContain('Jogo em breve');
+  expect(dueReminders(s, new Date(2026, 11, 28, 12, 6), [], []).map((r) => r.title)).toEqual(['Vence hoje']);
 });

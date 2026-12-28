@@ -35,6 +35,7 @@ export const DEFAULT_LABELS = {
   statusAFazer: 'A Fazer', statusEmAndamento: 'Em Andamento', statusConcluido: 'Concluído',
 } as const;
 export type LabelKey = keyof typeof DEFAULT_LABELS;
+export const isLabelKey = (key: string): key is LabelKey => key in DEFAULT_LABELS;
 
 export const label = (state: State, key: LabelKey): string => state.uiLabels[key] ?? DEFAULT_LABELS[key];
 
@@ -44,6 +45,7 @@ export const STATUSES: { id: Status; key: LabelKey }[] = [
   { id: 'concluido', key: 'statusConcluido' },
 ];
 export const TIER_NAMES = { normal: 'Normal', alta: 'Alta', urgente: 'Urgente' } as const;
+export const MARK_NAMES = { none: 'em aberto', done: 'feito', skip: 'pulado' } as const;
 export const TAG_NAMES = {
   trabalho: 'Trabalho', treino: 'Treino', volei: 'Vôlei', futsal: 'Futsal',
   estudo: 'Estudo', almoco: 'Almoço', livre: 'Livre', sono: 'Sono',

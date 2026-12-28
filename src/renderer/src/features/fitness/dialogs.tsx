@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { formatDay, todayISO } from '../../core/dates';
+import { toInput } from '../../core/finance';
 import { newId } from '../../core/state';
 import { update, useStore } from '../../core/store';
 import { MEASURES, type BodyEntry } from '../../core/types';
-import { Dialog, DialogForm, Field, Input, Pill, Select } from '../../ui/kit';
+import { Dialog, DialogForm, Field, Input, Select } from '../../ui/kit';
 import { toast } from '../../ui/overlay';
 import { EXERCISES, findExercise } from './exercises';
-import { describeWorkout, MEASURE_NAMES } from './FitnessPage';
+import { describeWorkout, MEASURE_NAMES, MusclePills } from './FitnessPage';
 import { lastWorkout, MUSCLES } from './training';
 
 /** Campo numérico opcional: vazio vira null; texto inválido ou negativo vira erro. */
@@ -55,10 +56,10 @@ export function WorkoutDialog({ exercicio = '' }: { exercicio?: string }) {
         )}</Field>
         {(known ?? last) && (
           <div className="field-wide workout-hint">
-            {known && <p className="pills">{known.primary.map((m) => <Pill key={m} tone="green">{m}</Pill>)}{known.secondary.map((m) => <Pill key={m}>{m}</Pill>)}</p>}
+            {known && <MusclePills {...known} />}
             {known && <p>Sugestão: {known.dose}</p>}
             {last && <p>Última vez: {describeWorkout(last)} em {formatDay(last.data)}. <button type="button" className="link" onClick={() => setFields({
-              series: String(last.series ?? ''), reps: String(last.reps ?? ''), carga: last.carga ? String(last.carga).replace('.', ',') : '',
+              series: String(last.series ?? ''), reps: String(last.reps ?? ''), carga: toInput(last.carga),
             })}>Repetir</button></p>}
           </div>
         )}

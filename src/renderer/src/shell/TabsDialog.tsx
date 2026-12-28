@@ -1,6 +1,7 @@
 import { Eye, EyeOff, GripVertical, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
 import { go } from '../core/hooks';
+import { insertBefore } from '../core/order';
 import { newId } from '../core/state';
 import { update, useStore } from '../core/store';
 import { cx, Dialog, EditableText, IconButton, InlineAdd } from '../ui/kit';
@@ -13,7 +14,7 @@ export function TabsDialog() {
   const entries = navEntries(useStore());
   const root = useRef<HTMLDivElement>(null);
   const move = (id: string, before: string | null) => update((s) => {
-    withPreview(navEntries(s), { id, before, container: '' }, (n) => n.id).forEach((n, order) => {
+    insertBefore(navEntries(s), id, before, (n) => n.id).forEach((n, order) => {
       const entry = s.navConfig.find((x) => x.id === n.id) ?? s.customTabs[n.id];
       if (entry) entry.order = order;
     });

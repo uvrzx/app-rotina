@@ -2,7 +2,7 @@ import {
   Briefcase, CalendarDays, Dumbbell, Folder, Heart, House, Layers, Trophy, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { todayISO } from '../core/dates';
-import { allEntries, countOpen, effectiveTier, isOpen, itemLists } from '../core/tasks';
+import { allEntries, countOpen, dueEntries, itemLists } from '../core/tasks';
 import { PERSONAL_SECTIONS, type AreaId, type State } from '../core/types';
 import { gamesOn, getGames, TEAM_IDS, TEAMS } from '../features/jogos/games';
 
@@ -20,16 +20,12 @@ export function navEntries(state: State): NavItem[] {
   ].sort((a, b) => a.order - b.order);
 }
 
-/** Itens abertos com prazo até hoje. */
-export const dueEntries = (state: State, today = todayISO()) => allEntries(state).filter((e) => isOpen(e) && e.due !== null && e.due <= today);
-
 /** Só o que pede atenção agora; contagens completas ficam no painel. */
 export function attention(state: State, id: string): number {
   if (id === 'hoje') return dueEntries(state).length;
-  if (id === 'trabalho') return state.workTasks.filter((t) => effectiveTier(t) === 'urgente').length;
-  if (id === 'financas') return state.finance.contas.filter((c) => isOpen(c) && c.data !== null && c.data <= todayISO()).length;
   if (id === 'jogos') return gamesOn(getGames(), todayISO()).length;
-  return 0;
+  const entries = id === 'financas' ? dueEntries(state) : allEntries(state).filter((e) => e.tier === 'urgente');
+  return entries.filter((e) => e.route.startsWith(`${id}/`)).length;
 }
 
 export interface SubItem { route: string; label: string; count?: number }

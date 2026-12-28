@@ -140,8 +140,8 @@ export async function refreshGames({ force = false } = {}): Promise<void> {
 /* ---------- consultas ---------- */
 
 export const gameDay = (game: Game): ISODate => toISO(new Date(game.start));
-export const gameTime = (game: Game): string | null =>
-  (game.timeKnown ? new Date(game.start).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : null);
+const clock = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+export const gameTime = (game: Game): string | null => (game.timeKnown ? clock.format(new Date(game.start)) : null);
 export const gamesOn = (games: Game[], date: ISODate): Game[] => games.filter((g) => gameDay(g) === date);
 export const isUpcoming = (game: Game, now = Date.now()): boolean =>
   !game.score && Date.parse(game.start) + DURATION_MIN * 60_000 > now;

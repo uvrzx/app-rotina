@@ -1,11 +1,10 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { todayISO } from '../../core/dates';
-import { parseMoney } from '../../core/finance';
+import { parseMoney, toInput } from '../../core/finance';
 import { newId } from '../../core/state';
 import { update, useStore } from '../../core/store';
 import type { Transaction } from '../../core/types';
-import { Button, closeDialog, Dialog, DialogForm, Field, Input, Segmented, Select } from '../../ui/kit';
+import { Dialog, DialogForm, Field, Input, Segmented, Select } from '../../ui/kit';
 import { act } from '../../ui/overlay';
 
 export function TransactionDialog({ id, preset }: { id: string | null; preset?: Partial<Transaction> }) {
@@ -14,7 +13,7 @@ export function TransactionDialog({ id, preset }: { id: string | null; preset?: 
   const [entry, setEntry] = useState<Transaction>(saved ?? {
     id: newId(), tipo: 'despesa', categoria: finance.categorias[0] ?? 'Outros', valor: 0, data: todayISO(), obs: '', ...preset,
   });
-  const [valor, setValor] = useState(entry.valor ? String(entry.valor).replace('.', ',') : '');
+  const [valor, setValor] = useState(toInput(entry.valor));
   const set = (patch: Partial<Transaction>) => setEntry({ ...entry, ...patch });
   // Uma categoria já excluída continua disponível para a transação que a usa.
   const categories = [...new Set([...finance.categorias, entry.categoria])];
@@ -34,12 +33,7 @@ export function TransactionDialog({ id, preset }: { id: string | null; preset?: 
             else list[index] = next;
           });
         }}
-        extra={saved && (
-          <Button variant="danger" onClick={(e) => {
-            act('Transação excluída', (s) => { s.finance.transacoes = s.finance.transacoes.filter((t) => t.id !== saved.id); });
-            closeDialog(e.currentTarget);
-          }}><Trash2 size={14} />Excluir</Button>
-        )}
+        onDelete={saved && (() => act('Transação excluída', (s) => { s.finance.transacoes = s.finance.transacoes.filter((t) => t.id !== saved.id); }))}
       >
         <div className="field field-wide">
           <Segmented label="Tipo" value={entry.tipo} onChange={(tipo) => set({ tipo })} options={[{ id: 'despesa', label: 'Despesa' }, { id: 'receita', label: 'Receita' }]} />

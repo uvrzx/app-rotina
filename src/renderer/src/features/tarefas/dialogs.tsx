@@ -1,13 +1,11 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { label, STATUSES, TIER_NAMES } from '../../core/labels';
-import { parseMoney } from '../../core/finance';
+import { parseMoney, toInput, type Payment } from '../../core/finance';
 import { update, useStore } from '../../core/store';
-import { itemLists, itemsAt, setStatus, tasksAt, type Ref } from '../../core/tasks';
+import { addTask, BLANK_TASK, itemLists, itemsAt, setStatus, tasksAt, type Ref } from '../../core/tasks';
 import type { Item, Status, Task, Tier } from '../../core/types';
-import { Button, closeDialog, Dialog, DialogForm, Field, Input, Select, Toggle } from '../../ui/kit';
-import { act, type Overlay } from '../../ui/overlay';
-import { addTask } from './TaskSpace';
+import { Dialog, DialogForm, Field, Input, Select, Toggle } from '../../ui/kit';
+import { act, announcePayment, type Overlay } from '../../ui/overlay';
 
 function StatusField({ value, onChange }: { value: Status; onChange: (value: Status) => void }) {
   const state = useStore();
@@ -35,7 +33,7 @@ function TaskForm({ title, initial, submitLabel, onSave, onDelete }: {
           if (task.inicio && task.prazo && task.inicio > task.prazo) return 'O início precisa ser antes do prazo.';
           onSave({ ...task, titulo });
         }}
-        extra={onDelete && <Button variant="danger" onClick={(e) => { onDelete(); closeDialog(e.currentTarget); }}><Trash2 size={14} />Excluir</Button>}
+        onDelete={onDelete}
       >
         <Field label="Nome" wide>{(id) => <Input id={id} autoFocus value={task.titulo} onChange={(e) => set({ titulo: e.target.value })} />}</Field>
         <StatusField value={task.status} onChange={(status) => set({ status })} />
@@ -69,7 +67,7 @@ export function NewTaskDialog({ at, status = 'a_fazer', prazo = null }: Omit<Ext
   return (
     <TaskForm
       title="Nova tarefa" submitLabel="Criar tarefa"
-      initial={{ id: '', titulo: '', inicio: null, prazo, status, tier: 'normal', compartilhada: false, notas: '' }}
+      initial={{ ...BLANK_TASK, prazo, status }}
       onSave={(task) => update((s) => addTask(s, at, task))}
     />
   );
@@ -80,7 +78,7 @@ export function EditItemDialog({ itemRef }: { itemRef: Extract<Ref, { kind: 'ite
   const list = itemLists(state).find((l) => l.path === itemRef.path);
   const saved = list?.items.find((i) => i.id === itemRef.id);
   const [item, setItem] = useState<Item | undefined>(saved);
-  const [valor, setValor] = useState(saved?.valor ? String(saved.valor).replace('.', ',') : '');
+  const [valor, setValor] = useState(toInput(saved?.valor));
   if (!item || !list) return null;
   const set = (patch: Partial<Item>) => setItem({ ...item, ...patch });
   const isBill = itemRef.path === 'contas';
@@ -92,14 +90,15 @@ export function EditItemDialog({ itemRef }: { itemRef: Extract<Ref, { kind: 'ite
           if (!texto) return 'Escreva uma descrição.';
           const amount = valor.trim() ? parseMoney(valor) : null;
           if (valor.trim() && amount === null) return 'O valor precisa ser um número maior que zero, como 1.250,90.';
-          update((s) => { const i = itemsAt(s, itemRef.path).find((x) => x.id === itemRef.id); if (i) Object.assign(i, item, { texto, valor: amount, status: i.status }); setStatus(s, itemRef, item.status); });
+          let payment: Payment | undefined;
+          update((s) => {
+            const i = itemsAt(s, itemRef.path).find((x) => x.id === itemRef.id);
+            if (i) Object.assign(i, item, { texto, valor: amount, status: i.status });
+            payment = setStatus(s, itemRef, item.status);
+          });
+          if (payment) announcePayment(payment);
         }}
-        extra={(
-          <Button variant="danger" onClick={(e) => {
-            act(`“${item.texto}” excluído`, (s) => { const items = itemsAt(s, itemRef.path); items.splice(items.findIndex((x) => x.id === itemRef.id), 1); });
-            closeDialog(e.currentTarget);
-          }}><Trash2 size={14} />Excluir</Button>
-        )}
+        onDelete={() => act(`“${item.texto}” excluído`, (s) => { const items = itemsAt(s, itemRef.path); items.splice(items.findIndex((x) => x.id === itemRef.id), 1); })}
       >
         <Field label="Descrição" wide>{(id) => <Input id={id} autoFocus value={item.texto} onChange={(e) => set({ texto: e.target.value })} />}</Field>
         <Field label="Valor (R$)">{(id) => <Input id={id} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />}</Field>

@@ -103,7 +103,7 @@ export interface State {
   navConfig: NavEntry[];
   customTabs: Record<string, CustomTab>;
   blockLayout: Record<string, string[]>;
-  /** Largura de cada bloco em colunas de uma grade de 6. */
+  /** Largura de cada bloco em colunas de uma grade de 12. */
   blockSizes: Record<string, Record<string, number>>;
-  notif: { enabled: boolean; leadMinutes: number; sent: string[] };
+  notif: { enabled: boolean; leadMinutes: number };
 }

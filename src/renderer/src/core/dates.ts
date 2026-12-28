@@ -5,7 +5,7 @@ export const WEEKDAYS_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 /** Ordem de exibição da semana: segunda a domingo. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
-const pad = (n: number) => String(n).padStart(2, '0');
+export const pad = (n: number) => String(n).padStart(2, '0');
 const DAY_MS = 86_400_000;
 
 export const toISO = (d: Date): ISODate => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -50,6 +50,7 @@ export function toMinutes(time: string): number {
   const [h = 0, m = 0] = time.split(':').map(Number);
   return h * 60 + m;
 }
+export const toTime = (minutes: number): string => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 export const nowMinutes = (now = new Date()): number => now.getHours() * 60 + now.getMinutes();
 
 export function relativeDay(iso: ISODate, today = todayISO()): string {

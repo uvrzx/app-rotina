@@ -1,4 +1,4 @@
-import { Check as CheckIcon, Pencil, Plus, X } from 'lucide-react';
+import { Check as CheckIcon, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { closeAfterExit, currentOverlay } from './overlay';
 
@@ -38,7 +38,6 @@ export function Segmented<T extends string | number>({ label, value, options, on
   );
 }
 
-/** Texto que vira campo ao clicar no lápis ou com duplo clique. Enter salva, Esc desiste. */
 /** Lista comprida começa curta e abre inteira a pedido. */
 export function Limited<T>({ items, limit, children }: { items: T[]; limit: number; children: (item: T) => ReactNode }) {
   const [all, setAll] = useState(false);
@@ -50,6 +49,7 @@ export function Limited<T>({ items, limit, children }: { items: T[]; limit: numb
   );
 }
 
+/** Texto que vira campo ao clicar no lápis ou com duplo clique. Enter salva, Esc desiste. */
 export function EditableText({ value, onSave, label = 'Renomear' }: { value: string; onSave: (value: string) => void; label?: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   if (draft === null) {
@@ -145,8 +145,8 @@ export function Dialog({ title, className, children, bare }: { title: string; cl
 export const closeDialog = (from: Element): void => from.closest('dialog')?.close();
 
 /** Formulário de diálogo: valida pelo navegador, salva e fecha. */
-export function DialogForm({ onSubmit, submitLabel = 'Salvar', extra, children }: {
-  onSubmit: () => string | void; submitLabel?: string; extra?: ReactNode; children: ReactNode;
+export function DialogForm({ onSubmit, submitLabel = 'Salvar', onDelete, children }: {
+  onSubmit: () => string | void; submitLabel?: string; onDelete?: () => void; children: ReactNode;
 }) {
   const [error, setError] = useState<string | null>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -160,7 +160,7 @@ export function DialogForm({ onSubmit, submitLabel = 'Salvar', extra, children }
       <div className="form-grid">{children}</div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <footer className="dialog-foot">
-        {extra}
+        {onDelete && <Button variant="danger" onClick={(e) => { onDelete(); closeDialog(e.currentTarget); }}><Trash2 size={14} />Excluir</Button>}
         <span className="spacer" />
         <Button onClick={(e) => closeDialog(e.currentTarget)}>Cancelar</Button>
         <Button variant="primary" type="submit">{submitLabel}</Button>

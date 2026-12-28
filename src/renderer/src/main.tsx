@@ -40,7 +40,6 @@ class Boundary extends Component<{ children: ReactNode }, { message: string | nu
 
 window.addEventListener('error', (event) => report(event.error ?? event.message));
 window.addEventListener('unhandledrejection', (event) => report(event.reason));
-if (window.rotina) document.documentElement.dataset['desktop'] = '';
 applyTheme();
 
 const root = createRoot(document.getElementById('root') as HTMLElement);

@@ -1,5 +1,5 @@
 import { isISODate, todayISO, daysBetween } from './dates';
-import { DEFAULT_LABELS } from './labels';
+import { DEFAULT_LABELS, isLabelKey } from './labels';
 import {
   AREAS, DAILY_LISTS, HOME_LISTS, MEASURES, TAGS,
   type BodyEntry, type CustomTab, type HabitMark, type Item, type NavEntry, type RoutineBlock,
@@ -8,6 +8,9 @@ import {
 
 export const newId = (): string => crypto.randomUUID();
 
+/** Grade dos blocos e a menor largura que um bloco pode ter. */
+export const COLUMNS = 12;
+export const MIN_SPAN = 3;
 /** Blocos de cada página, na ordem padrão, com a largura inicial (de 12 colunas). */
 export const BLOCKS: Record<string, Record<string, number>> = {
   hoje: { agora: 12, progresso: 4, prazosHoje: 4, jogosHoje: 4, timeline: 8, habitosRapidos: 4, atalhos: 12 },
@@ -114,9 +117,12 @@ export function defaultState(): State {
     customTabs: {},
     blockLayout: Object.fromEntries(Object.entries(BLOCKS).map(([ctx, blocks]) => [ctx, Object.keys(blocks)])),
     blockSizes: {},
-    notif: { enabled: true, leadMinutes: 15, sent: [] },
+    notif: { enabled: true, leadMinutes: 15 },
   };
 }
+
+/** Antecedência do aviso de jogo, em minutos. */
+export const clampLead = (minutes: number | null): number => Math.min(120, Math.max(1, Math.round(minutes ?? 15)));
 
 /* ---------- leitura de dados externos: nada aqui confia no formato recebido ---------- */
 
@@ -292,7 +298,7 @@ export function readState(input: unknown): State {
     }),
     pessoalLabels: labels(base.pessoalLabels, raw['pessoalLabels']),
     // A versão 1 salvava todos os títulos; só interessa o que foi mesmo renomeado.
-    uiLabels: mapValues(raw['uiLabels'], (v, key) => { const name = text(v).trim(); return name && key in DEFAULT_LABELS && name !== (DEFAULT_LABELS as Dict)[key] ? name : null; }),
+    uiLabels: mapValues(raw['uiLabels'], (v, key) => { const name = text(v).trim(); return name && isLabelKey(key) && name !== DEFAULT_LABELS[key] ? name : null; }),
     personal: {
       ...(Object.fromEntries([...DAILY_LISTS, 'objetivos', 'wishlist', 'veiculos'].map((key) => [key, items(personal[key])])) as
         Record<(typeof DAILY_LISTS)[number] | 'objetivos' | 'wishlist' | 'veiculos', Item[]>),
@@ -314,11 +320,10 @@ export function readState(input: unknown): State {
     navConfig,
     customTabs: mapValues(raw['customTabs'], (value, key) => readCustomTab(value, key, savedVersion)),
     blockLayout: Object.fromEntries(Object.keys(BLOCKS).map((ctx) => [ctx, readLayout(ctx, dict(raw['blockLayout'])[ctx], savedVersion)])),
-    blockSizes: mapValues(raw['blockSizes'], (ctx) => mapValues(ctx, (v) => { const n = finite(v); return n && n >= 3 && n <= 12 ? Math.round(n) : null; })),
+    blockSizes: mapValues(raw['blockSizes'], (ctx) => mapValues(ctx, (v) => { const n = finite(v); return n && n >= MIN_SPAN && n <= COLUMNS ? Math.round(n) : null; })),
     notif: {
       enabled: notif['enabled'] !== false,
-      leadMinutes: Math.min(120, Math.max(1, Math.round(finite(notif['leadMinutes']) ?? 15))),
-      sent: strings(notif['sent']),
+      leadMinutes: clampLead(finite(notif['leadMinutes'])),
     },
   };
 }

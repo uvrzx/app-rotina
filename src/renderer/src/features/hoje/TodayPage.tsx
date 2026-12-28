@@ -1,19 +1,19 @@
 import { ArrowRight, TriangleAlert, Trophy } from 'lucide-react';
-import { addDays, formatDay, formatDuration, formatLong, nowMinutes, relativeDay, toISO, toMinutes, weekday, WEEKDAYS_SHORT } from '../../core/dates';
+import { addDays, formatDay, formatDuration, formatLong, nowMinutes, pad, relativeDay, toISO, toMinutes, weekday, WEEKDAYS_SHORT } from '../../core/dates';
 import { useNow } from '../../core/hooks';
-import { TAG_NAMES } from '../../core/labels';
+import { MARK_NAMES, TAG_NAMES } from '../../core/labels';
 import { blockRange, blocksOn, currentAndNext, cycleHabit, habitMark, habitStreak, isBlockDone, toggleBlock } from '../../core/routine';
 import { update, useStore } from '../../core/store';
-import { setStatus, type Entry } from '../../core/tasks';
+import { dueEntries, type Entry } from '../../core/tasks';
 import type { ISODate, State } from '../../core/types';
 import { Blocks } from '../../ui/Blocks';
 import { Ring } from '../../ui/charts';
 import { Check, cx, Empty, Pill } from '../../ui/kit';
-import { openRef } from '../../ui/overlay';
+import { changeStatus, openRef } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
 import { clash, gameDay, gamesOn, gameTime, isUpcoming, TEAMS, useGames, type Game } from '../jogos/games';
 import { Due } from '../tarefas/views';
-import { dueEntries, navEntries, subItems } from '../../shell/nav';
+import { navEntries, subItems } from '../../shell/nav';
 
 const versus = (game: Game) => `${TEAMS[game.team].nome} ${game.home ? 'x' : '@'} ${game.opponent}`;
 
@@ -48,7 +48,7 @@ function DayRuler({ state, today, minutes, games }: { state: State; today: ISODa
         })}
         {minutes >= start && minutes <= end && <i className="ruler-now" style={{ left: at(minutes) }} />}
       </div>
-      <div className="ruler-hours" aria-hidden>{hours.map((h) => <span key={h} style={{ left: at(h) }}>{String((h / 60) % 24).padStart(2, '0')}h</span>)}</div>
+      <div className="ruler-hours" aria-hidden>{hours.map((h) => <span key={h} style={{ left: at(h) }}>{pad((h / 60) % 24)}h</span>)}</div>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function Now({ state, today, now, games }: { state: State; today: ISODate; now: 
 function DueRow({ entry }: { entry: Entry }) {
   return (
     <div className="row">
-      <Check checked={false} label={`Concluir ${entry.title}`} onChange={() => update((s) => setStatus(s, entry.ref, 'concluido'))} />
+      <Check checked={false} label={`Concluir ${entry.title}`} onChange={() => changeStatus(entry.ref, 'concluido')} />
       <button type="button" className="row-title" onClick={() => openRef(entry.ref)}>{entry.title}<small>{entry.origin}</small></button>
       <Due card={{ due: entry.due, status: entry.status }} />
     </div>
@@ -165,7 +165,7 @@ export function TodayPage() {
                 const mark = habitMark(state, today, h.id);
                 const streak = habitStreak(state, h.id, today);
                 return (
-                  <button key={h.id} type="button" data-mark={mark} onClick={() => update((s) => cycleHabit(s, today, h.id))} aria-label={`${h.nome}: ${{ none: 'em aberto', done: 'feito', skip: 'pulado' }[mark]}`}>
+                  <button key={h.id} type="button" data-mark={mark} onClick={() => update((s) => cycleHabit(s, today, h.id))} aria-label={`${h.nome}: ${MARK_NAMES[mark]}`}>
                     <i className="habit-mark" /><span>{h.nome}</span>{streak > 1 && <small>{streak} dias</small>}
                   </button>
                 );

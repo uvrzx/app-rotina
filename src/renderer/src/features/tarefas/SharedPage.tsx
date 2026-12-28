@@ -1,7 +1,7 @@
-import { update, useStore } from '../../core/store';
-import { allEntries, setStatus, type Entry } from '../../core/tasks';
+import { useStore } from '../../core/store';
+import { allEntries, type Entry } from '../../core/tasks';
 import { Empty } from '../../ui/kit';
-import { openRef } from '../../ui/overlay';
+import { changeStatus, openRef } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
 import { Board } from './views';
 
@@ -16,7 +16,7 @@ export function SharedPage() {
         ? <Empty>Nada compartilhado ainda. Abra uma tarefa, conta ou item e ligue “Compartilhada” para ele aparecer aqui.</Empty>
         : <Board cards={cards} actions={{
             open: (id) => { const e = shared.get(id); if (e) openRef(e.ref); },
-            move: (id, status) => { const e = shared.get(id); if (e) update((s) => setStatus(s, e.ref, status)); },
+            move: (id, status) => { const e = shared.get(id); if (e) changeStatus(e.ref, status); },
           }} />}
     </Page>
   );

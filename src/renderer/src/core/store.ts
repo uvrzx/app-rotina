@@ -9,7 +9,7 @@ declare global {
 }
 
 const WEB_KEY = 'rotina2026_v1';
-const HISTORY_LIMIT = 50;
+const HISTORY_LIMIT = 20;
 
 let state: State = defaultState();
 const past: State[] = [];
@@ -42,25 +42,21 @@ function commit(next: State): void {
 }
 
 /** Única porta de escrita: altera uma cópia, avisa a tela, salva e guarda a versão anterior para desfazer. */
-export function update(change: (draft: State) => void, { undoable = true } = {}): void {
+export function update(change: (draft: State) => void): void {
   const draft = structuredClone(state);
   change(draft);
-  if (undoable) {
-    past.push(state);
-    if (past.length > HISTORY_LIMIT) past.shift();
-  }
-  commit(draft);
+  replaceState(draft);
 }
 
 export function undo(): boolean {
   const previous = past.pop();
-  // Lembretes já enviados não voltam no tempo, senão tocariam de novo.
-  if (previous) commit({ ...previous, notif: state.notif });
+  if (previous) commit(previous);
   return previous !== undefined;
 }
 
-export function replaceState(next: State): void {
+function replaceState(next: State): void {
   past.push(state);
+  if (past.length > HISTORY_LIMIT) past.shift();
   commit(next);
 }
 

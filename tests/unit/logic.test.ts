@@ -72,6 +72,8 @@ describe('tarefas', () => {
     expect(tasks.map((t) => t.id)).toEqual(['c', 'a', 'b']);
     moveTask(tasks, 'c', 'a_fazer', null);
     expect(tasks.map((t) => t.id)).toEqual(['a', 'b', 'c']);
+    moveTask(tasks, 'a', 'a_fazer', 'a');
+    expect(tasks.map((t) => t.id)).toEqual(['a', 'b', 'c']);
     moveTask(tasks, 'nao-existe', 'a_fazer', null);
     expect(tasks).toHaveLength(3);
   });

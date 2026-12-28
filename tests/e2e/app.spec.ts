@@ -111,9 +111,21 @@ test('personaliza os blocos: mover, redimensionar, remover e adicionar', async (
   await expect.poll(order).toEqual([before[0], 'jogosHoje', 'progresso', ...before.slice(2).filter((id) => id !== 'jogosHoje')]);
 
   await expect(page.locator('.drag-ghost')).toHaveCount(0);
-  await page.locator('[data-block=jogosHoje] .block-resize').focus();
+  const jogos = page.locator('[data-block=jogosHoje]');
+  await jogos.locator('.block-resize').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-block=jogosHoje]')).toHaveAttribute('style', /--span: ?5/);
+  await expect(jogos).toHaveAttribute('style', /--span: ?5/);
+  // O vizinho desliza por cima da alça enquanto se acomoda.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  const edge = await jogos.locator('.block-resize').boundingBox();
+  if (!edge) throw new Error('alça fora da tela');
+  await page.mouse.move(edge.x + 9, edge.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + 260, edge.y + 40, { steps: 8 });
+  await page.mouse.up();
+  await expect(jogos).not.toHaveAttribute('style', /--span: ?5/);
+  await page.keyboard.press('Control+z');
+  await expect(jogos).toHaveAttribute('style', /--span: ?5/);
   await page.locator('[data-block=atalhos] .block-remove').click();
   await expect(page.locator('[data-block=atalhos]')).toHaveCount(0);
   await page.locator('.block-gallery button', { hasText: 'Atalhos' }).click();

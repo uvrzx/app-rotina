@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { addDays, formatDay, nowMinutes, toISO, WEEK_ORDER, weekday, WEEKDAYS, WEEKDAYS_SHORT } from '../../core/dates';
+import { addDays, formatDay, mondayOf, nowMinutes, pad, toISO, toTime, WEEK_ORDER, weekday, WEEKDAYS, WEEKDAYS_SHORT } from '../../core/dates';
 import { useNow } from '../../core/hooks';
+import { MARK_NAMES } from '../../core/labels';
 import { blockRange, cycleHabit, habitMark, habitStreak } from '../../core/routine';
 import { newId } from '../../core/state';
 import { update, useStore } from '../../core/store';
@@ -12,7 +13,6 @@ import { Page } from '../../ui/Page';
 
 const HOUR_PX = 44;
 const HEATMAP_WEEKS = 16;
-const pad = (n: number) => String(n).padStart(2, '0');
 
 function Timetable({ now }: { now: Date }) {
   const { routine } = useStore();
@@ -35,7 +35,7 @@ function Timetable({ now }: { now: Date }) {
               onClick={(e) => {
                 if (e.target !== e.currentTarget) return;
                 const half = Math.floor((e.nativeEvent.offsetY / HOUR_PX) * 2) * 30 + firstHour * 60;
-                open({ type: 'routineBlock', id: null, day, start: `${pad(Math.floor(half / 60))}:${pad(half % 60)}` });
+                open({ type: 'routineBlock', id: null, day, start: toTime(half) });
               }}
             >
               {(routine[day] ?? []).map((b) => {
@@ -58,8 +58,6 @@ function Timetable({ now }: { now: Date }) {
   );
 }
 
-const MARK_NAMES = { none: 'em aberto', done: 'feito', skip: 'pulado' } as const;
-
 function HabitRow({ habit, days, today }: { habit: Habit; days: ISODate[]; today: ISODate }) {
   const state = useStore();
   const patch = (change: (h: Habit) => void) => update((s) => { const h = s.habits.find((x) => x.id === habit.id); if (h) change(h); });
@@ -79,7 +77,7 @@ function HabitRow({ habit, days, today }: { habit: Habit; days: ISODate[]; today
 function Habits({ today }: { today: ISODate }) {
   const state = useStore();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const start = addDays(today, -((weekday(today) + 6) % 7) - (HEATMAP_WEEKS - 1) * 7);
+  const start = addDays(mondayOf(today), -(HEATMAP_WEEKS - 1) * 7);
   const cells = Array.from({ length: HEATMAP_WEEKS * 7 }, (_, i) => addDays(start, i));
   return (
     <>

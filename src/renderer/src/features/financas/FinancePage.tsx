@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Plus, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { addDays, addMonths, formatDay, formatMonth, monthOf, relativeDay, todayISO } from '../../core/dates';
-import { balance, balanceHistory, money, monthTotals, parseMoney, percentChange, renameCategory, spentByCategory } from '../../core/finance';
+import { balance, balanceHistory, hasCategory, money, monthTotals, parseMoney, percentChange, renameCategory, spentByCategory, sum } from '../../core/finance';
 import { usePref } from '../../core/hooks';
 import { update, useStore } from '../../core/store';
 import { isOpen } from '../../core/tasks';
@@ -14,7 +14,7 @@ import { Page } from '../../ui/Page';
 import { AddItem, ItemRow } from '../pessoal/ItemPanel';
 
 const HUES = ['green', 'blue', 'amber', 'purple', 'orange', 'pink', 'red', 'plain'];
-export const categoryColor = (state: State, name: string): string => {
+const categoryColor = (state: State, name: string): string => {
   const index = state.finance.categorias.indexOf(name);
   return `var(--${HUES[(index < 0 ? HUES.length - 1 : index) % HUES.length] ?? 'plain'}-solid)`;
 };
@@ -84,7 +84,7 @@ function Overview() {
                     <i className="swatch" style={{ background: categoryColor(state, t.categoria) }} />
                     <span className="row-title">{t.obs || t.categoria}{t.obs && <small>{t.categoria}</small>}</span>
                     <time dateTime={t.data}>{formatDay(t.data)}</time>
-                    <span className={cx('amount', t.tipo === 'receita' ? 'is-in' : 'is-out')}>{t.tipo === 'receita' ? '+' : '−'} {money(t.valor)}</span>
+                    <span className={cx('amount', t.tipo === 'receita' && 'is-in')}>{t.tipo === 'receita' ? '+' : '−'} {money(t.valor)}</span>
                   </button>
                 )}</Limited>
               ),
@@ -98,7 +98,7 @@ function Overview() {
 
 function BillGroup({ title, bills }: { title: string; bills: Item[] }) {
   if (!bills.length) return null;
-  const total = bills.reduce((sum, b) => sum + (b.valor ?? 0), 0);
+  const total = sum(bills.map((b) => b.valor ?? 0));
   return (
     <section className="bill-group">
       <header><h3>{title}</h3><span className="sub">{money(total)}</span></header>
@@ -140,7 +140,7 @@ function BudgetRow({ name, spent }: { name: string; spent: number }) {
     <div className="budget">
       <i className="swatch" style={{ background: categoryColor(state, name) }} />
       <h3><EditableText value={name} onSave={(to) => {
-        if (state.finance.categorias.includes(to)) toast(`Já existe uma categoria “${to}”.`, { tone: 'error' });
+        if (hasCategory(state, to)) toast(`Já existe uma categoria “${to}”.`, { tone: 'error' });
         else update((s) => renameCategory(s, name, to));
       }} /></h3>
       <span className="amount">{money(spent)}</span>
@@ -174,7 +174,7 @@ function Budget() {
       <div className="card">
         {state.finance.categorias.map((name) => <BudgetRow key={name} name={name} spent={spent.get(name) ?? 0} />)}
         <InlineAdd label="Nova categoria" placeholder="Nome da categoria" onAdd={(name) => {
-          if (state.finance.categorias.includes(name)) toast(`Já existe uma categoria “${name}”.`, { tone: 'error' });
+          if (hasCategory(state, name)) toast(`Já existe uma categoria “${name}”.`, { tone: 'error' });
           else update((s) => { s.finance.categorias.push(name); });
         }} />
       </div>

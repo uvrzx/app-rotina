@@ -4,15 +4,16 @@ import {
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { go, usePref } from '../core/hooks';
 import { bestStreak } from '../core/routine';
+import { insertBefore } from '../core/order';
 import { newId } from '../core/state';
 import { undo, update, useStore } from '../core/store';
-import { allEntries, effectiveTier, isOpen, navLabel } from '../core/tasks';
+import { allEntries, dueEntries, isOpen, navLabel } from '../core/tasks';
 import type { PersonalSection, State } from '../core/types';
 import { useGames } from '../features/jogos/games';
 import { cx, IconButton, InlineAdd } from '../ui/kit';
 import { act, open, toast } from '../ui/overlay';
 import { useDragSort, withPreview } from '../ui/useDragSort';
-import { attention, dueEntries, navEntries, subItems, type SubItem } from './nav';
+import { attention, navEntries, subItems, type SubItem } from './nav';
 
 export const usePanel = () => usePref<boolean>('painel', true);
 const mod = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl';
@@ -81,7 +82,7 @@ function editorFor(state: State, area: string): SubEditor | null {
       rename: (item, nome) => update((s) => { const l = s.customTabs[area]?.lists.find((x) => x.id === id(item)); if (l) l.nome = nome; }),
       canRemove: () => tab.lists.length > 1,
       remove: (item) => act(`Lista “${item.label}” excluída`, (s) => { const t = s.customTabs[area]; if (t) t.lists = t.lists.filter((l) => l.id !== id(item)); }),
-      reorder: (from, before) => update((s) => { const t = s.customTabs[area]; if (t) t.lists = reorder(t.lists, from, before); }),
+      reorder: (from, before) => update((s) => { const t = s.customTabs[area]; if (t) t.lists = insertBefore(t.lists, from, before, (l) => l.id); }),
     };
   }
   if (area === 'trabalho') {
@@ -93,7 +94,7 @@ function editorFor(state: State, area: string): SubEditor | null {
         s.workBoards = s.workBoards.filter((b) => b.id !== id(item));
         s.workTasks = s.workTasks.filter((t) => t.board !== id(item));
       }),
-      reorder: (from, before) => update((s) => { s.workBoards = reorder(s.workBoards, from, before); }),
+      reorder: (from, before) => update((s) => { s.workBoards = insertBefore(s.workBoards, from, before, (b) => b.id); }),
     };
   }
   if (area === 'pessoal') {
@@ -117,10 +118,6 @@ function editorFor(state: State, area: string): SubEditor | null {
     };
   }
   return null;
-}
-
-function reorder<T extends { id: string }>(items: T[], id: string, before: string | null): T[] {
-  return withPreview(items, { id, before, container: '' }, (x) => x.id);
 }
 
 function SubMenu({ item, onRename, onRemove }: { item: SubItem; onRename: () => void; onRemove?: () => void }) {
@@ -149,7 +146,7 @@ export function Panel({ area, sub }: { area: string; sub: string }) {
 
   const entries = allEntries(state);
   const status = [
-    { icon: TriangleAlert, label: 'Urgentes', value: state.workTasks.filter((t) => effectiveTier(t) === 'urgente').length, route: 'trabalho', alert: true },
+    { icon: TriangleAlert, label: 'Urgentes', value: attention(state, 'trabalho'), route: 'trabalho', alert: true },
     { icon: Clock, label: 'Vencem até hoje', value: dueEntries(state).length, route: 'hoje' },
     { icon: Share2, label: 'Compartilhadas', value: entries.filter((e) => e.shared && isOpen(e)).length, route: 'quadro' },
     { icon: Flame, label: 'Melhor sequência', value: bestStreak(state), route: 'rotina' },

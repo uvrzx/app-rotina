@@ -2,10 +2,9 @@ import { CornerDownLeft, Dumbbell, FileText, Plus, Search, Settings, Wallet, typ
 import { useState, type KeyboardEvent } from 'react';
 import { go } from '../core/hooks';
 import { update, useStore } from '../core/store';
-import { allEntries, isOpen } from '../core/tasks';
+import { addTask, allEntries, isOpen } from '../core/tasks';
 import type { State } from '../core/types';
 import { EXERCISES } from '../features/fitness/exercises';
-import { addTask } from '../features/tarefas/TaskSpace';
 import { closeDialog, cx, Dialog } from '../ui/kit';
 import { open, openRef, toast } from '../ui/overlay';
 import { navEntries, subItems } from './nav';
@@ -38,7 +37,7 @@ function commands(state: State, query: string): Command[] {
   const create: Command[] = board ? [{
     id: 'criar', icon: Plus, label: `Criar tarefa “${query}”`, hint: board.nome,
     run: () => {
-      update((s) => addTask(s, { kind: 'work', board: board.id }, { titulo: query, inicio: null, prazo: null, status: 'a_fazer', tier: 'normal', compartilhada: false, notas: '' }));
+      update((s) => addTask(s, { kind: 'work', board: board.id }, { titulo: query }));
       go(`trabalho/${board.id}`);
       toast(`Tarefa criada em ${board.nome}`);
     },

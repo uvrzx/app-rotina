@@ -28,12 +28,16 @@ export const describeWorkout = (w: Workout): string => [
   w.carga ? `${number(w.carga)} kg` : 'peso do corpo',
 ].filter(Boolean).join(', ');
 
+export const MusclePills = ({ primary, secondary }: { primary: string[]; secondary: string[] }) => (
+  <span className="pills">{primary.map((m) => <Pill key={m} tone="green">{m}</Pill>)}{secondary.map((m) => <Pill key={m}>{m}</Pill>)}</span>
+);
+
 function ExerciseCard({ exercise }: { exercise: Exercise }) {
   return (
     <details className="exercise">
       <summary>
         <span className="row-title">{exercise.nome}<small>{exercise.dose}</small></span>
-        <span className="pills">{exercise.primary.map((m) => <Pill key={m} tone="green">{m}</Pill>)}{exercise.secondary.map((m) => <Pill key={m}>{m}</Pill>)}</span>
+        <MusclePills {...exercise} />
       </summary>
       <p>{exercise.efeito}</p>
       {exercise.progressao && <ol className="progression">{exercise.progressao.map((step) => <li key={step}>{step}</li>)}</ol>}
@@ -132,7 +136,7 @@ function Training() {
               body: history.length === 0 ? <Empty>Nenhum treino registrado.</Empty> : <Limited items={history} limit={10}>{(w) => (
                 <div key={w.id} className="row">
                   <span className="row-title">{w.exercicio}<small>{describeWorkout(w)}</small></span>
-                  <span className="pills">{w.primary.map((m) => <Pill key={m} tone="green">{m}</Pill>)}{w.secondary.map((m) => <Pill key={m}>{m}</Pill>)}</span>
+                  <MusclePills {...w} />
                   <time dateTime={w.data}>{formatDay(w.data)}</time>
                   <IconButton label={`Excluir ${w.exercicio}`} onClick={() => act('Treino excluído', (s) => { s.fitness.workouts = s.fitness.workouts.filter((x) => x.id !== w.id); })}><X size={14} /></IconButton>
                 </div>

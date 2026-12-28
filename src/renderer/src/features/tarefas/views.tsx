@@ -55,7 +55,7 @@ export function Board({ cards, actions }: ViewProps) {
             </header>
             {column.map((c) => (
               <article
-                key={c.id} data-drag={c.id} data-tier={c.tier} tabIndex={0} className={cx('task-card', preview?.id === c.id && 'is-placeholder')}
+                key={c.id} data-drag={c.id} tabIndex={0} className={cx('task-card', preview?.id === c.id && 'is-placeholder')}
                 aria-label={`${c.title}, ${label(state, key)}. Enter abre; Alt e setas mudam de coluna.`}
                 onClick={() => actions.open(c.id)}
                 onKeyDown={(e) => {

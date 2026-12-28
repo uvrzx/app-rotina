@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { insertBefore } from '../core/order';
 
 export interface DropTarget { id: string; container: string; before: string | null }
 
@@ -197,10 +198,5 @@ export function useDragSort({ root, layout, enabled = true, onDrop }: {
 }
 
 /** Aplica a prévia do arraste a uma lista ordenada. */
-export function withPreview<T>(items: T[], preview: DropTarget | null, idOf: (item: T) => string): T[] {
-  const moved = preview && items.find((item) => idOf(item) === preview.id);
-  if (!moved) return items;
-  const rest = items.filter((item) => item !== moved);
-  const index = preview.before === null ? rest.length : rest.findIndex((item) => idOf(item) === preview.before);
-  return rest.toSpliced(index < 0 ? rest.length : index, 0, moved);
-}
+export const withPreview = <T>(items: T[], preview: DropTarget | null, idOf: (item: T) => string): T[] =>
+  (preview ? insertBefore(items, preview.id, preview.before, idOf) : items);

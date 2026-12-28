@@ -4,10 +4,12 @@ import type { ISODate, Item, State, Transaction } from './types';
 
 /** Somas em centavos inteiros: 0,1 + 0,2 precisa dar 0,3. */
 export const cents = (value: number): number => Math.round(value * 100);
-const sum = (values: number[]): number => values.reduce((total, v) => total + cents(v), 0) / 100;
+export const sum = (values: number[]): number => values.reduce((total, v) => total + cents(v), 0) / 100;
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 export const money = (value: number): string => brl.format(value);
+/** Número como a pessoa digitaria, para preencher um campo. */
+export const toInput = (value: number | null | undefined): string => (value ? String(value).replace('.', ',') : '');
 
 /** Aceita "1.234,56", "1234,56" e "1234.56". */
 export function parseMoney(input: string): number | null {
@@ -48,22 +50,26 @@ export function balanceHistory(state: State): { x: ISODate; y: number }[] {
   return [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([x, change]) => ({ x, y: (running += change) / 100 }));
 }
 
+/** O que aconteceu ao pagar uma conta. `next` é a do mês seguinte, quando ela se repete. */
+export interface Payment { bill: Item; next: Item | null }
+
 /** Marca a conta como paga; se for mensal, cria a do mês seguinte. */
-export function payBill(state: State, id: string): Item | undefined {
+export function payBill(state: State, id: string): Payment | undefined {
   const bill = state.finance.contas.find((c) => c.id === id);
   if (!bill || bill.status === 'concluido') return undefined;
   bill.status = 'concluido';
-  if (bill.mensal) {
-    // A repetição passa para a próxima: reabrir e pagar de novo não pode criar duas.
-    bill.mensal = false;
-    state.finance.contas.push({ ...bill, id: newId(), status: 'a_fazer', mensal: true, data: addMonths(bill.data ?? todayISO(), 1) });
-  }
-  return bill;
+  if (!bill.mensal) return { bill, next: null };
+  // A repetição passa para a próxima: reabrir e pagar de novo não pode criar duas.
+  bill.mensal = false;
+  const next: Item = { ...bill, id: newId(), status: 'a_fazer', mensal: true, data: addMonths(bill.data ?? todayISO(), 1) };
+  state.finance.contas.push(next);
+  return { bill, next };
 }
+
+export const hasCategory = (state: State, name: string): boolean => state.finance.categorias.includes(name);
 
 export function renameCategory(state: State, from: string, to: string): void {
   const { finance } = state;
-  if (finance.categorias.includes(to)) return;
   finance.categorias = finance.categorias.map((c) => (c === from ? to : c));
   for (const t of finance.transacoes) if (t.categoria === from) t.categoria = to;
   const limit = finance.orcamentos[from];

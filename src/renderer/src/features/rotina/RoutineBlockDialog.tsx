@@ -1,21 +1,17 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { WEEK_ORDER, WEEKDAYS, WEEKDAYS_SHORT } from '../../core/dates';
+import { toMinutes, toTime, WEEK_ORDER, WEEKDAYS, WEEKDAYS_SHORT } from '../../core/dates';
 import { TAG_NAMES } from '../../core/labels';
 import { newId } from '../../core/state';
 import { update, useStore } from '../../core/store';
 import type { RoutineBlock, Tag } from '../../core/types';
-import { Button, closeDialog, Dialog, DialogForm, Field, Input, Select } from '../../ui/kit';
+import { Dialog, DialogForm, Field, Input, Select } from '../../ui/kit';
 import { act } from '../../ui/overlay';
 
 /** Um bloco repetido em vários dias é o mesmo bloco (mesmo id): editar aqui vale para os dias marcados. */
 export function RoutineBlockDialog({ id, day, start = '09:00' }: { id: string | null; day: number; start?: string }) {
   const { routine } = useStore();
   const saved = routine[day]?.find((b) => b.id === id);
-  const [block, setBlock] = useState<RoutineBlock>(() => {
-    const [h = 9, m = 0] = start.split(':').map(Number);
-    return saved ?? { id: newId(), nome: '', hora_inicio: start, hora_fim: h < 23 ? `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}` : '23:59', tag: null };
-  });
+  const [block, setBlock] = useState<RoutineBlock>(() => saved ?? { id: newId(), nome: '', hora_inicio: start, hora_fim: start < '23:00' ? toTime(toMinutes(start) + 60) : '23:59', tag: null });
   const [days, setDays] = useState<number[]>(() => (saved ? WEEK_ORDER.filter((d) => routine[d]?.some((b) => b.id === id)) : [day]));
   const set = (patch: Partial<RoutineBlock>) => setBlock({ ...block, ...patch });
   return (
@@ -34,12 +30,7 @@ export function RoutineBlockDialog({ id, day, start = '09:00' }: { id: string | 
             });
           });
         }}
-        extra={saved && (
-          <Button variant="danger" onClick={(e) => {
-            act(`Bloco “${saved.nome}” excluído da rotina`, (s) => { s.routine = s.routine.map((blocks) => blocks.filter((b) => b.id !== saved.id)); });
-            closeDialog(e.currentTarget);
-          }}><Trash2 size={14} />Excluir</Button>
-        )}
+        onDelete={saved && (() => act(`Bloco “${saved.nome}” excluído da rotina`, (s) => { s.routine = s.routine.map((blocks) => blocks.filter((b) => b.id !== saved.id)); }))}
       >
         <Field label="Nome" wide>{(fid) => <Input id={fid} autoFocus value={block.nome} onChange={(e) => set({ nome: e.target.value })} />}</Field>
         <Field label="Início">{(fid) => <Input id={fid} type="time" value={block.hora_inicio} onChange={(e) => set({ hora_inicio: e.target.value })} />}</Field>

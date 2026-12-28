@@ -3,24 +3,15 @@ import { useState, type FormEvent } from 'react';
 import { money, parseMoney } from '../../core/finance';
 import { newId } from '../../core/state';
 import { update, useStore } from '../../core/store';
-import { isOpen, itemsAt, setStatus } from '../../core/tasks';
+import { isOpen, itemsAt } from '../../core/tasks';
 import type { Item } from '../../core/types';
-import { Button, Check, cx, Empty, IconButton, Input } from '../../ui/kit';
-import { act, open, toast } from '../../ui/overlay';
+import { Button, Check, cx, Empty, IconButton, Input, Toggle } from '../../ui/kit';
+import { act, changeStatus, open, toast } from '../../ui/overlay';
 import { Due } from '../tarefas/views';
 
 export function ItemRow({ item, path }: { item: Item; path: string }) {
   const done = !isOpen(item);
-  const toggle = () => {
-    update((s) => setStatus(s, { kind: 'item', path, id: item.id }, done ? 'a_fazer' : 'concluido'));
-    if (path !== 'contas' || done) return;
-    toast(`“${item.texto}” paga${item.mensal ? '. A do próximo mês já está na lista' : ''}`, {
-      action: item.valor === null ? undefined : {
-        label: 'Lançar como despesa',
-        run: () => open({ type: 'transaction', id: null, preset: { valor: item.valor ?? 0, obs: item.texto } }),
-      },
-    });
-  };
+  const toggle = () => changeStatus({ kind: 'item', path, id: item.id }, done ? 'a_fazer' : 'concluido');
   return (
     <div className={cx('row', done && 'is-done')}>
       <Check checked={done} label={`Concluir ${item.texto}`} onChange={toggle} />
@@ -58,7 +49,7 @@ export function AddItem({ path, withValue, withDate, monthly, placeholder = 'Adi
       <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
       {withValue && <Input className="input-money" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="R$ 0,00" aria-label="Valor" />}
       {withDate && <Input type="date" value={data} onChange={(e) => setData(e.target.value)} aria-label="Data" />}
-      {monthly && <label className="toggle"><input type="checkbox" role="switch" checked={mensal} onChange={(e) => setMensal(e.target.checked)} /><span>Mensal</span></label>}
+      {monthly && <Toggle checked={mensal} onChange={setMensal}>Mensal</Toggle>}
       <Button type="submit" variant={withValue || withDate ? 'primary' : 'ghost'} disabled={!texto.trim()}>Adicionar</Button>
     </form>
   );

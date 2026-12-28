@@ -1,16 +1,25 @@
 import { gameTime, getGames, TEAMS } from '../features/jogos/games';
-import { nowMinutes, toISO, toMinutes } from './dates';
-import { blocksOn } from './routine';
-import { update } from './store';
-import { allEntries, isOpen } from './tasks';
-import type { State } from './types';
+import { nowMinutes, toISO, toMinutes } from '../core/dates';
+import { blocksOn } from '../core/routine';
+import { allEntries, isOpen } from '../core/tasks';
+import type { State } from '../core/types';
 
 /** Um lembrete ainda vale até 5 minutos depois da hora (o computador pode ter acabado de acordar). */
 const GRACE_MIN = 5;
+/** O que já foi avisado hoje. É registro do aparelho, não dado da pessoa: fica fora de desfazer e de backups. */
+const SENT_KEY = 'rotina_avisados';
+
+function readSent(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(SENT_KEY) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
 
 interface Reminder { key: string; title: string; body: string }
 
-export function dueReminders(state: State, now: Date, games = getGames()): Reminder[] {
+export function dueReminders(state: State, now: Date, sent: string[] = [], games = getGames()): Reminder[] {
   const today = toISO(now);
   const minutes = nowMinutes(now);
   const found: Reminder[] = [];
@@ -30,14 +39,14 @@ export function dueReminders(state: State, now: Date, games = getGames()): Remin
     });
   }
   for (const game of games) {
-    const time = gameTime(game);
     // Instantes, não dia e hora: o aviso de um jogo à 00:00 sai na véspera.
     const wait = Date.parse(game.start) - now.getTime();
-    if (time && wait > 0 && wait <= state.notif.leadMinutes * 60_000) {
+    const time = wait > 0 && wait <= state.notif.leadMinutes * 60_000 && gameTime(game);
+    if (time) {
       found.push({ key: `${today} jogo ${game.id}`, title: 'Jogo em breve', body: `${TEAMS[game.team].nome} x ${game.opponent} às ${time}` });
     }
   }
-  return found.filter((r) => !state.notif.sent.includes(r.key));
+  return found.filter((r) => !sent.includes(r.key));
 }
 
 async function show({ title, body }: Reminder): Promise<void> {
@@ -50,10 +59,11 @@ async function show({ title, body }: Reminder): Promise<void> {
 
 export async function runReminders(state: State, now: Date): Promise<void> {
   if (!state.notif.enabled || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const reminders = dueReminders(state, now);
+  const sent = readSent();
+  const reminders = dueReminders(state, now, sent);
   if (!reminders.length) return;
   const today = toISO(now);
   // Marca antes de mostrar: um segundo disparo no mesmo minuto não repete o aviso.
-  update((s) => { s.notif.sent = [...s.notif.sent.filter((k) => k.startsWith(today)), ...reminders.map((r) => r.key)]; }, { undoable: false });
+  localStorage.setItem(SENT_KEY, JSON.stringify([...sent.filter((k) => k.startsWith(today)), ...reminders.map((r) => r.key)]));
   await Promise.all(reminders.map(show));
 }
