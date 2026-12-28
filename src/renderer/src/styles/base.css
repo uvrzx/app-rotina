@@ -191,7 +191,8 @@ button.row-title:hover { text-decoration: underline; text-underline-offset: 3px;
 .dialog {
   width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 22px; background: var(--card); color: inherit; box-shadow: var(--shadow-lift);
   opacity: 0; translate: 0 10px; scale: .98; transition: opacity .16s, translate .22s var(--ease), scale .22s var(--ease), overlay .16s allow-discrete, display .16s allow-discrete;
-  &[open] { opacity: 1; translate: 0; scale: 1; }
+  /* none, e não 0: um transform mudaria a referência dos avisos e do item arrastado aqui dentro. */
+  &[open] { opacity: 1; translate: none; scale: none; }
   &::backdrop { background: rgb(10 10 10 / 0); transition: background .18s, overlay .16s allow-discrete, display .16s allow-discrete; }
   &[open]::backdrop { background: rgb(10 10 10 / .42); }
 }

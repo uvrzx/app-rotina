@@ -1,4 +1,5 @@
-import { useOverlay } from '../ui/overlay';
+import { Fragment } from 'react';
+import { useOverlay, type Overlay } from '../ui/overlay';
 import { MeasuresDialog, WorkoutDialog } from '../features/fitness/dialogs';
 import { TransactionDialog } from '../features/financas/TransactionDialog';
 import { RoutineBlockDialog } from '../features/rotina/RoutineBlockDialog';
@@ -7,12 +8,11 @@ import { Palette } from './Palette';
 import { SettingsDialog } from './SettingsDialog';
 import { TabsDialog } from './TabsDialog';
 
-export function Overlays() {
-  const overlay = useOverlay();
-  switch (overlay?.type) {
-    case 'task': return <EditTaskDialog key={overlay.ref.id} taskRef={overlay.ref} />;
+function dialogFor(overlay: Overlay) {
+  switch (overlay.type) {
+    case 'task': return <EditTaskDialog taskRef={overlay.ref} />;
     case 'newTask': return <NewTaskDialog {...overlay} />;
-    case 'item': return <EditItemDialog key={overlay.ref.id} itemRef={overlay.ref} />;
+    case 'item': return <EditItemDialog itemRef={overlay.ref} />;
     case 'routineBlock': return <RoutineBlockDialog {...overlay} />;
     case 'transaction': return <TransactionDialog {...overlay} />;
     case 'workout': return <WorkoutDialog exercicio={overlay.exercicio} />;
@@ -20,6 +20,10 @@ export function Overlays() {
     case 'palette': return <Palette />;
     case 'settings': return <SettingsDialog />;
     case 'tabs': return <TabsDialog />;
-    case undefined: return null;
   }
+}
+
+export function Overlays() {
+  const overlay = useOverlay();
+  return overlay && <Fragment key={overlay.openId}>{dialogFor(overlay)}</Fragment>;
 }

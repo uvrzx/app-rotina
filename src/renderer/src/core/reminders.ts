@@ -1,4 +1,4 @@
-import { gameDay, gameTime, getGames, TEAMS } from '../features/jogos/games';
+import { gameTime, getGames, TEAMS } from '../features/jogos/games';
 import { nowMinutes, toISO, toMinutes } from './dates';
 import { blocksOn } from './routine';
 import { update } from './store';
@@ -31,9 +31,9 @@ export function dueReminders(state: State, now: Date, games = getGames()): Remin
   }
   for (const game of games) {
     const time = gameTime(game);
-    if (!time || gameDay(game) !== today) continue;
-    const start = toMinutes(time);
-    if (minutes >= start - state.notif.leadMinutes && minutes < start) {
+    // Instantes, não dia e hora: o aviso de um jogo à 00:00 sai na véspera.
+    const wait = Date.parse(game.start) - now.getTime();
+    if (time && wait > 0 && wait <= state.notif.leadMinutes * 60_000) {
       found.push({ key: `${today} jogo ${game.id}`, title: 'Jogo em breve', body: `${TEAMS[game.team].nome} x ${game.opponent} às ${time}` });
     }
   }

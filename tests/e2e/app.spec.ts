@@ -8,10 +8,10 @@ let app: ElectronApplication | undefined;
 let dir: string;
 let errors: string[];
 
-async function launch(): Promise<Page> {
+async function launch(...flags: string[]): Promise<Page> {
   app = await _electron.launch({
     // Contêiner de CI roda como root, onde o sandbox do Chromium não sobe.
-    args: ['.', '--lang=pt-BR', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
+    args: ['.', '--lang=pt-BR', ...flags, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
     env: { ...process.env, ROTINA_DATA_DIR: dir },
   });
   const page = await app.firstWindow();
@@ -146,4 +146,53 @@ test('paga conta mensal, registra treino pela busca e abre todas as telas', asyn
     await go(page, route);
     await expect(page.locator('.page h1')).toBeVisible();
   }
+});
+
+test('janelas: reabrir a busca, arrastar aba com a cópia visível e desfazer sem fechar', async () => {
+  const page = await launch();
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog')).toHaveCount(0);
+  }
+  await page.locator('.rail').getByText('Abas').click();
+  await page.getByRole('button', { name: 'Nova aba' }).click();
+  await page.getByPlaceholder('Nome da aba').fill('Estúdio');
+  await page.keyboard.press('Enter');
+  const rows = page.locator('.tab-row:not(.drag-ghost)');
+  await expect(rows.last()).toContainText('Estúdio');
+
+  await rows.last().locator('[data-drag-handle]').hover();
+  await page.mouse.down();
+  const first = await rows.first().boundingBox();
+  if (!first) throw new Error('aba fora da tela');
+  await page.mouse.move(first.x + 20, first.y + 6, { steps: 10 });
+  const ghost = await page.locator('dialog .drag-ghost').boundingBox();
+  expect(Math.abs((ghost?.y ?? 0) - first.y)).toBeLessThan(40);
+  await page.mouse.up();
+  await expect(rows.first()).toContainText('Estúdio');
+
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Excluir Estúdio' }).click();
+  await expect(rows.first()).toContainText('Hoje');
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(rows.first()).toContainText('Estúdio');
+});
+
+test('a tela pode se recarregar, mas não sair do programa', async () => {
+  const page = await launch();
+  await page.evaluate(() => { document.title = 'antes'; location.reload(); });
+  await expect(page).toHaveTitle('Rotina');
+  await page.locator('.page h1').waitFor();
+  await page.evaluate(() => { location.href = 'https://example.com/'; });
+  await page.waitForTimeout(300);
+  expect(page.url()).toContain('app://rotina/');
+});
+
+test('partida escondida não mostra a janela, mesmo maximizada', async () => {
+  writeFileSync(join(dir, 'programa.json'), JSON.stringify({ closeToTray: true, maximized: true }));
+  await launch('--escondido');
+  expect(await app?.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible())).toBe(false);
 });

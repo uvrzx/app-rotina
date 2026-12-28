@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -32,6 +32,23 @@ it('recupera do backup mais novo e guarda o arquivo estragado', async () => {
   await writeFile(join(dir, 'backups/rotina-2026-12-27.json'), 'lixo');
   expect(await new DataFile(dir).load()).toEqual({ json: '{"dia":26}', recoveredFrom: 'rotina-2026-12-26.json' });
   expect((await readdir(dir)).some((f) => f.startsWith('rotina-ilegivel-'))).toBe(true);
+  expect(await new DataFile(dir).load()).toEqual({ json: '{"dia":26}', recoveredFrom: null });
+});
+
+it('recupera também quando o arquivo principal sumiu', async () => {
+  await new DataFile(dir).load();
+  await writeFile(join(dir, 'backups/rotina-2026-12-26.json'), '{"dia":26}');
+  expect((await new DataFile(dir).load()).json).toBe('{"dia":26}');
+});
+
+it('ao sair, tenta de novo a gravação que falhou', async () => {
+  const file = new DataFile(dir);
+  await file.load();
+  await mkdir(join(dir, 'rotina.json.tmp'));
+  await expect(file.save('{"n":1}')).rejects.toThrow();
+  await rm(join(dir, 'rotina.json.tmp'), { recursive: true });
+  await file.flush();
+  expect(await readFile(join(dir, 'rotina.json'), 'utf8')).toBe('{"n":1}');
 });
 
 it('faz uma cópia por dia e mantém as 30 mais novas', async () => {

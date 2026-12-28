@@ -7,6 +7,7 @@ import seed from './seed.json';
 const API = 'https://site.api.espn.com/apis/site/v2/sports';
 const CACHE_KEY = 'rotina_jogos';
 const STALE_MS = 6 * 60 * 60 * 1000;
+const RETRY_MS = 10 * 60 * 1000;
 const DURATION_MIN = 120;
 const CLASH_TAGS = new Set(['trabalho', 'estudo', 'volei', 'futsal']);
 
@@ -87,6 +88,7 @@ function readCache(): Cache {
 }
 
 let cache = readCache();
+let lastAttempt = 0;
 const listeners = new Set<() => void>();
 function setCache(next: Cache): void {
   cache = next;
@@ -118,7 +120,10 @@ export function mergeGames(known: Game[], updates: { team: TeamId; fresh: Game[]
 
 /** Busca os calendários públicos da ESPN. Um time que falhar mantém os jogos que já tinha. */
 export async function refreshGames({ force = false } = {}): Promise<void> {
-  if (cache.status === 'carregando' || (!force && Date.now() - cache.fetchedAt < STALE_MS)) return;
+  if (cache.status === 'carregando') return;
+  const now = Date.now();
+  if (!force && (now - cache.fetchedAt < STALE_MS || now - lastAttempt < RETRY_MS)) return;
+  lastAttempt = now;
   setCache({ ...cache, status: 'carregando' });
   const results = await Promise.allSettled(TEAM_IDS.map(fetchTeam));
   if (results.every((r) => r.status === 'rejected')) {

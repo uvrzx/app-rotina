@@ -1,9 +1,12 @@
 import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { IconButton } from '../ui/kit';
-import { dismissToast, useToasts } from '../ui/overlay';
+import { dismissToast, useOverlay, useToasts } from '../ui/overlay';
 
+/** Com uma janela modal aberta, os avisos moram dentro dela: fora, ninguém consegue clicar. */
 export function Toasts() {
-  return (
+  useOverlay();
+  return createPortal(
     <div className="toasts" role="status" aria-live="polite">
       {useToasts().map((t) => (
         <div key={t.id} className="toast" data-tone={t.tone}>
@@ -12,6 +15,7 @@ export function Toasts() {
           <IconButton label="Dispensar" onClick={() => dismissToast(t.id)}><X size={14} /></IconButton>
         </div>
       ))}
-    </div>
+    </div>,
+    document.querySelector('dialog[open]') ?? document.body,
   );
 }

@@ -70,7 +70,7 @@ export async function loadStore(reportSaveError: (error: unknown) => void): Prom
   if (window.rotina) {
     const { json, recoveredFrom } = await window.rotina.load();
     if (json) state = readState(JSON.parse(json));
-    return recoveredFrom && `O arquivo de dados estava danificado. Recuperado de: ${recoveredFrom}.`;
+    return recoveredFrom && `O arquivo de dados faltava ou estava danificado. Recuperado de: ${recoveredFrom}.`;
   }
 
   const saved = localStorage.getItem(WEB_KEY);

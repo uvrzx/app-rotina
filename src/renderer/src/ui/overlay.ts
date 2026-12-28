@@ -18,7 +18,10 @@ export type Overlay =
 
 export interface Toast { id: number; text: string; action?: { label: string; run: () => void }; tone?: 'error' }
 
-let overlay: Overlay | null = null;
+/** openId distingue duas aberturas seguidas da mesma janela. */
+type OpenOverlay = Overlay & { openId: number };
+let overlay: OpenOverlay | null = null;
+let nextOpen = 1;
 let toasts: Toast[] = [];
 let nextToast = 1;
 const listeners = new Set<() => void>();
@@ -28,10 +31,10 @@ const emit = () => listeners.forEach((listener) => listener());
 export const useOverlay = () => useSyncExternalStore(subscribe, () => overlay);
 export const useToasts = () => useSyncExternalStore(subscribe, () => toasts);
 
-export function open(next: Overlay): void { overlay = next; emit(); }
-export const currentOverlay = (): Overlay | null => overlay;
+export function open(next: Overlay): void { overlay = { ...next, openId: nextOpen++ }; emit(); }
+export const currentOverlay = (): OpenOverlay | null => overlay;
 /** Fecha depois da animação de saída, a menos que outra janela já tenha tomado o lugar. */
-export function closeAfterExit(leaving: Overlay | null): void {
+export function closeAfterExit(leaving: OpenOverlay | null): void {
   setTimeout(() => { if (overlay === leaving) { overlay = null; emit(); } }, 160);
 }
 export const openRef = (ref: Ref): void => open(ref.kind === 'item' ? { type: 'item', ref } : { type: 'task', ref });

@@ -34,21 +34,21 @@ export class DataFile {
 
   async load(): Promise<LoadResult> {
     await mkdir(this.#backups, { recursive: true });
-    let json: string;
-    try {
-      json = await readFile(this.#file, 'utf8');
-    } catch (error) {
-      if (hasCode(error, 'ENOENT')) return { json: null, recoveredFrom: null };
+    const json = await readFile(this.#file, 'utf8').catch((error: unknown) => {
+      if (hasCode(error, 'ENOENT')) return null;
       throw error;
-    }
-    if (isStateJson(json)) return { json, recoveredFrom: null };
+    });
+    if (json !== null && isStateJson(json)) return { json, recoveredFrom: null };
 
-    await rename(this.#file, join(this.dir, `rotina-ilegivel-${Date.now()}.json`));
+    if (json !== null) await rename(this.#file, join(this.dir, `rotina-ilegivel-${Date.now()}.json`));
     for (const name of await this.#backupNames()) {
       const backup = await readFile(join(this.#backups, name), 'utf8');
-      if (isStateJson(backup)) return { json: backup, recoveredFrom: name };
+      if (!isStateJson(backup)) continue;
+      // De volta ao disco já: a pessoa pode fechar o programa sem alterar nada.
+      await this.#writeAtomic(backup);
+      return { json: backup, recoveredFrom: name };
     }
-    return { json: null, recoveredFrom: 'nenhum backup' };
+    return { json: null, recoveredFrom: json === null ? null : 'nenhum backup' };
   }
 
   /** Só a versão mais recente importa: gravações pedidas durante outra gravação viram uma só. */
@@ -59,8 +59,10 @@ export class DataFile {
     return this.#writing;
   }
 
+  /** Termina o que estiver em curso e tenta de novo o que tiver falhado. */
   async flush(): Promise<void> {
-    await this.#writing;
+    await this.#writing?.catch(() => undefined);
+    if (this.#pending !== null) await this.#drain();
   }
 
   async #drain(): Promise<void> {
@@ -68,8 +70,13 @@ export class DataFile {
       while (this.#pending !== null) {
         const json = this.#pending;
         this.#pending = null;
-        await this.#backupOncePerDay();
-        await this.#writeAtomic(json);
+        try {
+          await this.#backupOncePerDay();
+          await this.#writeAtomic(json);
+        } catch (error) {
+          this.#pending ??= json;
+          throw error;
+        }
       }
     } finally {
       this.#writing = null;

@@ -41,5 +41,8 @@ it('lembra uma vez de blocos, prazos e jogos', () => {
   s.notif.sent = found.map((r) => r.key);
   expect(dueReminders(s, at, [])).toEqual([]);
   s.notif.sent = [];
+  const midnight = game('m', '2026-12-29T04:00Z');
+  expect(dueReminders(s, new Date(2026, 11, 28, 23, 50), [midnight]).map((r) => r.title)).toContain('Jogo em breve');
+  expect(dueReminders(s, new Date(2026, 11, 29, 0, 0), [midnight]).map((r) => r.title)).not.toContain('Jogo em breve');
   expect(dueReminders(s, new Date(2026, 11, 28, 12, 6), []).map((r) => r.title)).toEqual(['Vence hoje']);
 });

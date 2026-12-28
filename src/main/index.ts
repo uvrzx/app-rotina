@@ -32,6 +32,8 @@ app.setAppUserModelId('com.uvrzx.rotina');
 let window: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
+/** maximize() também mostra a janela: numa partida escondida ele espera a primeira exibição. */
+let maximizeOnShow = false;
 const dataFile = new DataFile(app.getPath('userData'));
 const prefsPath = join(app.getPath('userData'), 'programa.json');
 interface Prefs { closeToTray: boolean; theme: ThemeChoice; trayHintShown: boolean; bounds?: Rectangle; maximized?: boolean }
@@ -58,6 +60,8 @@ function resource(name: string): string {
 
 function showWindow(): void {
   if (!window) return;
+  if (maximizeOnShow) window.maximize();
+  maximizeOnShow = false;
   if (window.isMinimized()) window.restore();
   window.show();
   window.focus();
@@ -104,15 +108,15 @@ function createWindow(): void {
       spellcheck: false,
     },
   });
-  if (prefs.maximized) window.maximize();
+  maximizeOnShow = prefs.maximized === true;
 
   window.once('ready-to-show', () => {
-    if (!process.argv.includes('--escondido')) window?.show();
+    if (!process.argv.includes('--escondido')) showWindow();
   });
   window.on('close', (event) => {
     if (!window) return;
     prefs.bounds = window.getNormalBounds();
-    prefs.maximized = window.isMaximized();
+    prefs.maximized = maximizeOnShow || window.isMaximized();
     writePrefs();
     if (!quitting && prefs.closeToTray) {
       event.preventDefault();
@@ -126,7 +130,10 @@ function createWindow(): void {
     if (details.reason !== 'clean-exit') window?.reload();
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', (event) => event.preventDefault());
+  // Recarregar a própria tela pode; sair dela, não.
+  window.webContents.on('will-navigate', (event) => {
+    if (event.url.split('#')[0] !== window?.webContents.getURL().split('#')[0]) event.preventDefault();
+  });
 
   window.loadURL(DEV_URL ?? `${ORIGIN}/index.html`).catch((error: unknown) => logError('abrir janela', error));
 }

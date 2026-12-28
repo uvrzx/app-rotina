@@ -127,7 +127,8 @@ export function useDragSort({ root, layout, enabled = true, onDrop }: {
         ghost.inert = true;
         ghost.classList.add('drag-ghost');
         Object.assign(ghost.style, { left: `${grab.left}px`, top: `${grab.top}px`, width: `${grab.width}px`, height: `${grab.height}px` });
-        document.body.append(ghost);
+        // Uma janela modal cobre tudo que está fora dela.
+        (item.closest('dialog') ?? document.body).append(ghost);
         document.documentElement.classList.add('is-dragging');
         const home = item.closest<HTMLElement>('[data-drop]');
         const siblings = [...(home?.querySelectorAll<HTMLElement>('[data-drag]') ?? [])];
