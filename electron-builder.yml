@@ -1,0 +1,27 @@
+appId: com.uvrzx.rotina
+productName: Rotina
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources
+    to: .
+win:
+  target: nsis
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Rotina-Setup-${version}.${ext}
+  # Desinstalar nunca apaga os dados do usuário.
+  deleteAppDataOnUninstall: false
+linux:
+  target: dir
+electronLanguages: [pt-BR, en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true

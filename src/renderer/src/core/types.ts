@@ -1,0 +1,109 @@
+export type ISODate = string; // AAAA-MM-DD
+export type Status = 'a_fazer' | 'em_andamento' | 'concluido';
+export type Tier = 'normal' | 'alta' | 'urgente';
+export type HabitMark = 'none' | 'done' | 'skip';
+
+export interface Task {
+  id: string;
+  titulo: string;
+  inicio: ISODate | null;
+  prazo: ISODate | null;
+  status: Status;
+  /** Prioridade escolhida; o atraso só a eleva na exibição (ver effectiveTier). */
+  tier: Tier;
+  compartilhada: boolean;
+  notas: string;
+}
+export interface WorkTask extends Task { board: string }
+export interface Board { id: string; nome: string }
+
+export interface Item {
+  id: string;
+  texto: string;
+  valor: number | null;
+  data: ISODate | null;
+  status: Status;
+  compartilhada: boolean;
+  /** Conta que se repete todo mês. */
+  mensal: boolean;
+}
+
+export const TAGS = ['trabalho', 'treino', 'volei', 'futsal', 'estudo', 'almoco', 'livre', 'sono'] as const;
+export type Tag = (typeof TAGS)[number];
+export interface RoutineBlock {
+  id: string;
+  nome: string;
+  hora_inicio: string;
+  hora_fim: string | null;
+  tag: Tag | null;
+}
+export interface Habit { id: string; nome: string; porque: string }
+
+export interface Workout {
+  id: string;
+  exercicio: string;
+  series: number | null;
+  reps: number | null;
+  /** null = peso do corpo */
+  carga: number | null;
+  data: ISODate;
+  primary: string[];
+  secondary: string[];
+}
+export const MEASURES = ['peso', 'cintura', 'peito', 'braco', 'coxa'] as const;
+export type Measure = (typeof MEASURES)[number];
+export type BodyEntry = { id: string; data: ISODate } & Record<Measure, number | null>;
+
+export interface Transaction {
+  id: string;
+  tipo: 'receita' | 'despesa';
+  categoria: string;
+  valor: number;
+  data: ISODate;
+  obs: string;
+}
+
+export interface CustomList { id: string; nome: string; tasks: Task[] }
+export interface CustomTab { id: string; label: string; order: number; lists: CustomList[] }
+export interface NavEntry { id: AreaId; label: string; visible: boolean; order: number }
+
+export const AREAS = ['hoje', 'rotina', 'trabalho', 'pessoal', 'financas', 'fitness', 'jogos', 'quadro'] as const;
+export type AreaId = (typeof AREAS)[number];
+
+export const DAILY_LISTS = ['alimentacao', 'hidratacao', 'atividade', 'cuidados', 'estudos'] as const;
+export const HOME_LISTS = ['limpeza', 'lixo', 'gatos'] as const;
+export const PERSONAL_SECTIONS = ['diario', 'objetivos', 'wishlist', 'residencial', 'veiculos'] as const;
+export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
+
+export interface State {
+  version: 2;
+  /** Blocos por dia da semana, 0 = domingo. */
+  routine: RoutineBlock[][];
+  habits: Habit[];
+  /** Foco de treino por dia da semana, 0 = domingo. */
+  weeklyPlan: string[];
+  routineCompletion: Record<ISODate, Record<string, boolean>>;
+  habitLog: Record<ISODate, Record<string, HabitMark>>;
+  workBoards: Board[];
+  workTasks: WorkTask[];
+  pessoalLabels: Record<PersonalSection, string>;
+  uiLabels: Record<string, string>;
+  personal: {
+    simpleLabels: Record<string, string>;
+    residencial: Record<(typeof HOME_LISTS)[number], Item[]>;
+    customLists: Record<string, { id: string; label: string; order: number; items: Item[] }>;
+  } & Record<(typeof DAILY_LISTS)[number] | 'objetivos' | 'wishlist' | 'veiculos', Item[]>;
+  fitness: { workouts: Workout[]; medidas: BodyEntry[] };
+  finance: {
+    contas: Item[];
+    transacoes: Transaction[];
+    categorias: string[];
+    orcamentos: Record<string, number>;
+  };
+  navConfig: NavEntry[];
+  customTabs: Record<string, CustomTab>;
+  blockLayout: Record<string, string[]>;
+  /** Largura de cada bloco em colunas de uma grade de 6. */
+  blockSizes: Record<string, Record<string, number>>;
+  notif: { enabled: boolean; leadMinutes: number; sent: string[] };
+}

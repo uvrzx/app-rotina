@@ -1,0 +1,57 @@
+import { useSyncExternalStore } from 'react';
+import { getState, undo, update } from '../core/store';
+import type { Ref } from '../core/tasks';
+import type { ISODate, State, Status, Transaction } from '../core/types';
+
+/** Janela aberta por cima da página. Só existe uma por vez. */
+export type Overlay =
+  | { type: 'task'; ref: Exclude<Ref, { kind: 'item' }> }
+  | { type: 'newTask'; at: { kind: 'work'; board: string } | { kind: 'custom'; tab: string; list: string }; status?: Status; prazo?: ISODate | null }
+  | { type: 'item'; ref: Extract<Ref, { kind: 'item' }> }
+  | { type: 'routineBlock'; id: string | null; day: number; start?: string }
+  | { type: 'transaction'; id: string | null; preset?: Partial<Transaction> }
+  | { type: 'workout'; exercicio?: string }
+  | { type: 'measures' }
+  | { type: 'palette' }
+  | { type: 'settings' }
+  | { type: 'tabs' };
+
+export interface Toast { id: number; text: string; action?: { label: string; run: () => void }; tone?: 'error' }
+
+let overlay: Overlay | null = null;
+let toasts: Toast[] = [];
+let nextToast = 1;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); };
+const emit = () => listeners.forEach((listener) => listener());
+
+export const useOverlay = () => useSyncExternalStore(subscribe, () => overlay);
+export const useToasts = () => useSyncExternalStore(subscribe, () => toasts);
+
+export function open(next: Overlay): void { overlay = next; emit(); }
+export const currentOverlay = (): Overlay | null => overlay;
+/** Fecha depois da animação de saída, a menos que outra janela já tenha tomado o lugar. */
+export function closeAfterExit(leaving: Overlay | null): void {
+  setTimeout(() => { if (overlay === leaving) { overlay = null; emit(); } }, 160);
+}
+export const openRef = (ref: Ref): void => open(ref.kind === 'item' ? { type: 'item', ref } : { type: 'task', ref });
+
+export function dismissToast(id: number): void { toasts = toasts.filter((t) => t.id !== id); emit(); }
+export function toast(text: string, options: Omit<Toast, 'id' | 'text'> = {}): void {
+  const id = nextToast++;
+  toasts = [...toasts.slice(-2), { id, text, ...options }];
+  emit();
+  setTimeout(() => dismissToast(id), options.tone === 'error' ? 12_000 : 6000);
+}
+
+/** Altera os dados e oferece desfazer: substitui os antigos "tem certeza?". */
+export function act(message: string, change: (draft: State) => void): void {
+  update(change);
+  const result = getState();
+  toast(message, {
+    action: {
+      label: 'Desfazer',
+      run: () => { if (getState() === result) undo(); else toast('Já houve outra alteração. Use Ctrl+Z para voltar passo a passo.'); },
+    },
+  });
+}

@@ -1,0 +1,62 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { ThemeChoice } from '../../../shared/bridge';
+
+const onHash = (listener: () => void) => {
+  window.addEventListener('hashchange', listener);
+  return () => window.removeEventListener('hashchange', listener);
+};
+
+/** Endereço atual no formato "area/subpágina". */
+export function useRoute(): { area: string; sub: string } {
+  const hash = useSyncExternalStore(onHash, () => location.hash);
+  const [area = '', ...rest] = decodeURIComponent(hash.slice(1)).split('/');
+  return { area: area || 'hoje', sub: rest.join('/') };
+}
+export const go = (route: string): void => { location.hash = route; };
+
+/** Hora atual, renovada a cada 20 s: vira o dia e move o marcador de "agora" sem recarregar. */
+export function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 20_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/** Preferência de exibição (visão, filtro, período): fica no aparelho, fora dos dados do usuário. */
+export function usePref<T extends string | number | boolean>(key: string, initial: T): [T, (value: T) => void] {
+  const storageKey = `rotina_pref_${key}`;
+  const read = () => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+      return typeof saved === typeof initial ? (saved as T) : initial;
+    } catch {
+      return initial;
+    }
+  };
+  const [state, setState] = useState(() => ({ storageKey, value: read() }));
+  // A mesma tela serve vários quadros: ao trocar a chave, vale o que foi salvo para ela.
+  const value = state.storageKey === storageKey ? state.value : read();
+  return [value, (next) => {
+    setState({ storageKey, value: next });
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch { /* sem espaço: vale só nesta sessão */ }
+  }];
+}
+
+const THEME_KEY = 'rotina2026_theme';
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
+export const themeChoice = (): ThemeChoice => {
+  const saved = localStorage.getItem(THEME_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'system';
+};
+export function applyTheme(choice: ThemeChoice = themeChoice()): void {
+  if (choice === 'system') localStorage.removeItem(THEME_KEY);
+  else localStorage.setItem(THEME_KEY, choice);
+  document.documentElement.dataset['theme'] = choice === 'system' ? (systemDark.matches ? 'dark' : 'light') : choice;
+  void window.rotina?.setTheme(choice);
+}
+systemDark.addEventListener('change', () => { if (themeChoice() === 'system') applyTheme(); });
