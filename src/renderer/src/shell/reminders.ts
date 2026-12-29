@@ -1,6 +1,7 @@
 import { gameTime, getGames, TEAMS } from '../features/jogos/games';
 import { nowMinutes, toISO, toMinutes } from '../core/dates';
 import { blocksOn } from '../core/routine';
+import { getState } from '../core/store';
 import { allEntries, isOpen } from '../core/tasks';
 import type { State } from '../core/types';
 
@@ -49,7 +50,10 @@ export function dueReminders(state: State, now: Date, sent: string[] = [], games
   return found.filter((r) => !sent.includes(r.key));
 }
 
-async function show({ title, body }: Reminder): Promise<void> {
+const allowed = (state: State) => state.notif.enabled && 'Notification' in window && Notification.permission === 'granted';
+
+export async function notify({ title, body }: Omit<Reminder, 'key'>): Promise<void> {
+  if (!allowed(getState())) return;
   const options = { body, icon: './icon.svg' };
   const worker = window.rotina ? undefined : await navigator.serviceWorker?.getRegistration();
   if (worker) return worker.showNotification(title, options);
@@ -58,12 +62,12 @@ async function show({ title, body }: Reminder): Promise<void> {
 }
 
 export async function runReminders(state: State, now: Date): Promise<void> {
-  if (!state.notif.enabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!allowed(state)) return;
   const sent = readSent();
   const reminders = dueReminders(state, now, sent);
   if (!reminders.length) return;
   const today = toISO(now);
   // Marca antes de mostrar: um segundo disparo no mesmo minuto não repete o aviso.
   localStorage.setItem(SENT_KEY, JSON.stringify([...sent.filter((k) => k.startsWith(today)), ...reminders.map((r) => r.key)]));
-  await Promise.all(reminders.map(show));
+  await Promise.all(reminders.map(notify));
 }

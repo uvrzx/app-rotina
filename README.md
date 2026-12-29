@@ -5,12 +5,21 @@ Os dados ficam em um arquivo no seu computador e ele funciona sem internet (só 
 
 ## Instalar
 
-Abra `Rotina-Setup-2.0.0.exe` e siga os passos. O instalador não é assinado, então o Windows pode mostrar
+Abra o `Rotina-Setup-3.0.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
 "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+## O que tem
+
+- **Hoje, Agenda, Hábitos e Progresso:** o dia em blocos, com o bloco de agora em destaque.
+- **Modo foco:** cronômetro para qualquer bloco ou tarefa. Continua contando ao trocar de tela e avisa no fim.
+- **Trabalho e abas próprias:** quadro, lista, calendário, Gantt e tabela.
+- **Vida, Finanças, Fitness, Jogos e Quadro Conjunto.**
+- Em **Personalizar** você arrasta, redimensiona, tira e põe os blocos de cada página.
 
 ## Trazer os dados da versão web
 
-1. Abra a versão web nova no navegador que você sempre usou e vá em **Ajustes > Exportar**.
+1. Abra a versão web no navegador que você sempre usou e vá em **Ajustes > Exportar**. Se ela não abrir, aperte F12
+   nesse mesmo endereço, rode `copy(localStorage.getItem('rotina2026_v1'))` no Console e salve o texto em um arquivo `.json`.
 2. No programa, vá em **Ajustes > Importar** e escolha o arquivo.
 
 ## Onde ficam os dados
@@ -25,7 +34,6 @@ Se o arquivo estragar, o programa recupera a cópia mais nova sozinho. Desinstal
 | Ctrl+K | Buscar ou criar |
 | Ctrl+Z | Desfazer |
 | Ctrl+1 a 9 | Ir para a aba |
-| Ctrl+B | Mostrar ou esconder o painel |
 | Ctrl+, | Ajustes |
 
 ## Mexer no código
@@ -54,7 +62,7 @@ src/preload     ponte segura entre a janela e o programa
 src/shared      contrato da ponte
 src/renderer    interface
   core          estado, datas, regras de cada área
-  features      uma pasta por área (hoje, rotina, tarefas, pessoal, financas, fitness, jogos)
+  features      uma pasta por área (hoje, foco, rotina, tarefas, pessoal, financas, fitness, jogos)
   shell         navegação, busca, ajustes
   ui            componentes, arrastar, gráficos
 ```

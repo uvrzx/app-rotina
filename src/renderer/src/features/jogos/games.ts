@@ -142,6 +142,7 @@ export async function refreshGames({ force = false } = {}): Promise<void> {
 export const gameDay = (game: Game): ISODate => toISO(new Date(game.start));
 const clock = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 export const gameTime = (game: Game): string | null => (game.timeKnown ? clock.format(new Date(game.start)) : null);
+export const versus = (game: Game): string => `${TEAMS[game.team].nome} ${game.home ? 'x' : '@'} ${game.opponent}`;
 export const gamesOn = (games: Game[], date: ISODate): Game[] => games.filter((g) => gameDay(g) === date);
 export const isUpcoming = (game: Game, now = Date.now()): boolean =>
   !game.score && Date.parse(game.start) + DURATION_MIN * 60_000 > now;

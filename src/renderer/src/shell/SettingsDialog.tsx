@@ -14,7 +14,7 @@ function Row({ title, hint, children }: { title: string; hint?: ReactNode; child
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Algo deu errado.');
 
 export function SettingsDialog() {
-  const { notif } = useStore();
+  const { notif, nome } = useStore();
   const [theme, setTheme] = useState(themeChoice);
   const [program, setProgram] = useState<Awaited<ReturnType<Bridge['getSettings']>> | null>(null);
   const [permission, setPermission] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
@@ -43,6 +43,9 @@ export function SettingsDialog() {
 
   return (
     <Dialog title="Ajustes" className="dialog-wide">
+      <Row title="Seu nome" hint="Aparece na saudação de Hoje.">
+        <Input className="input-small input-name" aria-label="Seu nome" defaultValue={nome} placeholder="Como te chamo?" onBlur={(e) => { const value = e.target.value.trim(); if (value !== nome) update((s) => { s.nome = value; }); }} />
+      </Row>
       <Row title="Aparência">
         <Segmented<ThemeChoice>
           label="Aparência" value={theme} onChange={(choice) => { setTheme(choice); applyTheme(choice); }}

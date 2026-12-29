@@ -1,21 +1,18 @@
-import {
-  Asterisk, Flame, Clock, MoreHorizontal, PanelLeft, Pencil, Search, Settings, Share2, SlidersHorizontal, Trash2, TriangleAlert, Undo2,
-} from 'lucide-react';
+import { MoreHorizontal, Pencil, Plus, Search, Settings, SlidersHorizontal, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
-import { go, usePref } from '../core/hooks';
-import { bestStreak } from '../core/routine';
+import { go } from '../core/hooks';
 import { insertBefore } from '../core/order';
 import { newId } from '../core/state';
 import { undo, update, useStore } from '../core/store';
-import { allEntries, dueEntries, isOpen, navLabel } from '../core/tasks';
 import type { PersonalSection, State } from '../core/types';
+import { FocusChip } from '../features/foco/FocusPanel';
 import { useGames } from '../features/jogos/games';
-import { cx, IconButton, InlineAdd } from '../ui/kit';
+import { Logo } from '../ui/art';
+import { Button, cx, IconButton, InlineAdd } from '../ui/kit';
 import { act, open, toast } from '../ui/overlay';
 import { useDragSort, withPreview } from '../ui/useDragSort';
-import { attention, navEntries, subItems, type SubItem } from './nav';
+import { attention, navEntries, primaryAction, subItems, type SubItem } from './nav';
 
-export const usePanel = () => usePref<boolean>('painel', true);
 const mod = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl';
 
 /** Mantém o item ativo à vista quando a barra rola (janela baixa ou celular). */
@@ -30,7 +27,6 @@ export function Rail({ area }: { area: string }) {
   useGames();
   return (
     <nav className="rail" aria-label="Áreas" ref={root}>
-      <Asterisk className="rail-logo" size={22} strokeWidth={2.6} aria-hidden />
       <div className="rail-items">
         {navEntries(state).filter((n) => n.visible).map((n) => {
           const count = attention(state, n.id);
@@ -52,14 +48,18 @@ export function Rail({ area }: { area: string }) {
   );
 }
 
-export function TopBar({ panelOpen, onTogglePanel }: { panelOpen: boolean; onTogglePanel: () => void }) {
+export function Header({ area, sub }: { area: string; sub: string }) {
+  const create = primaryAction(useStore(), area, sub);
   return (
     <header className="topbar">
-      <IconButton label={`${panelOpen ? 'Recolher' : 'Mostrar'} painel (${mod}+B)`} onClick={onTogglePanel} aria-expanded={panelOpen}><PanelLeft size={17} /></IconButton>
-      <button type="button" className="search-trigger" onClick={() => open({ type: 'palette' })}>
-        <Search size={14} /><span>Buscar ou criar</span><kbd>{mod} K</kbd>
-      </button>
-      <IconButton label={`Desfazer (${mod}+Z)`} onClick={() => toast(undo() ? 'Última alteração desfeita' : 'Nada para desfazer')}><Undo2 size={16} /></IconButton>
+      <a className="brand" href="#hoje" aria-label="Rotina, ir para hoje"><Logo /><span>rotina</span></a>
+      <SubNav area={area} sub={sub} />
+      <div className="topbar-tools">
+        <FocusChip />
+        <IconButton className="disc" label={`Desfazer (${mod}+Z)`} onClick={() => toast(undo() ? 'Última alteração desfeita' : 'Nada para desfazer')}><Undo2 size={18} /></IconButton>
+        <IconButton className="disc" label={`Buscar ou criar (${mod}+K)`} onClick={() => open({ type: 'palette' })}><Search size={18} /></IconButton>
+        <Button variant="primary" aria-label={create.label} onClick={() => open(create.overlay)}><Plus size={18} /><span>{create.label}</span></Button>
+      </div>
     </header>
   );
 }
@@ -133,31 +133,24 @@ function SubMenu({ item, onRename, onRemove }: { item: SubItem; onRename: () => 
   );
 }
 
-export function Panel({ area, sub }: { area: string; sub: string }) {
+/** Pílulas do topo: as páginas da área. Quadros, listas e categorias podem ser criados, renomeados e arrastados. */
+function SubNav({ area, sub }: { area: string; sub: string }) {
   const state = useStore();
   const [renaming, setRenaming] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const items = subItems(state, area);
   const editor = editorFor(state, area);
-  const idOf = (item: SubItem) => item.route.slice(area.length + 1);
-  const preview = useDragSort({ root: list, layout: 'list', enabled: !!editor?.reorder, onDrop: ({ id, before }) => editor?.reorder?.(id, before) });
-  const activeSub = items.some((i) => idOf(i) === sub) ? sub : items[0] && idOf(items[0]);
-  useActiveInView(list, activeSub);
-
-  const entries = allEntries(state);
-  const status = [
-    { icon: TriangleAlert, label: 'Urgentes', value: attention(state, 'trabalho'), route: 'trabalho', alert: true },
-    { icon: Clock, label: 'Vencem até hoje', value: dueEntries(state).length, route: 'hoje' },
-    { icon: Share2, label: 'Compartilhadas', value: entries.filter((e) => e.shared && isOpen(e)).length, route: 'quadro' },
-    { icon: Flame, label: 'Melhor sequência', value: bestStreak(state), route: 'rotina' },
-  ];
+  const idOf = (item: SubItem) => item.route.slice(item.route.indexOf('/') + 1);
+  const preview = useDragSort({ root: list, layout: 'grid', enabled: !!editor?.reorder, onDrop: ({ id, before }) => editor?.reorder?.(id, before) });
+  const active = area === 'hoje' ? 'hoje' : items.some((i) => idOf(i) === sub) ? sub : items.map(idOf).find((id) => id !== 'hoje');
+  useActiveInView(list, active);
 
   return (
-    <aside className="panel" aria-label="Painel da área">
-      <p className="panel-title">{navLabel(state, area)}</p>
-      {items.length > 0 && (
-        <ul className="sub-list" ref={list} data-drop="sub">
-          {withPreview(items, preview, idOf).map((item) => (
+    <nav className="subnav" aria-label="Páginas da área">
+      <ul ref={list} data-drop="sub">
+        {withPreview(items, preview, idOf).map((item) => {
+          const current = active === idOf(item);
+          return (
             <li key={item.route} data-drag={idOf(item)} className={cx(preview?.id === idOf(item) && 'is-placeholder')}>
               {renaming === item.route && editor ? (
                 <input
@@ -167,29 +160,18 @@ export function Panel({ area, sub }: { area: string; sub: string }) {
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = item.label; e.currentTarget.blur(); } }}
                 />
               ) : (
-                <div className="sub-item" aria-current={activeSub === idOf(item) ? 'page' : undefined} onClick={() => go(item.route)}>
-                  <button type="button" data-drag-handle className="sub-link">{item.label}</button>
-                  {item.count !== undefined && <span className="count">{item.count}</span>}
-                  {editor && (
-                    <span onClick={(e) => e.stopPropagation()}>
-                      <SubMenu
-                        item={item} onRename={() => setRenaming(item.route)}
-                        onRemove={editor.canRemove(item) ? () => editor.remove(item) : undefined}
-                      />
-                    </span>
-                  )}
+                <div className="tab" aria-current={current ? 'page' : undefined}>
+                  <button type="button" data-drag-handle onClick={() => go(item.route)}>
+                    {item.icon && <item.icon size={18} />}{item.label}{!!item.count && <span className="mono">{item.count}</span>}
+                  </button>
+                  {current && editor && <SubMenu item={item} onRename={() => setRenaming(item.route)} onRemove={editor.canRemove(item) ? () => editor.remove(item) : undefined} />}
                 </div>
               )}
             </li>
-          ))}
-        </ul>
-      )}
-      {editor && <InlineAdd label={editor.add.label} placeholder={`${editor.add.label}: nome`} onAdd={editor.add.run} />}
-      <ul className="status-list">
-        {status.map((s) => (
-          <li key={s.label}><a href={`#${s.route}`}><s.icon size={15} /><span>{s.label}</span><b className={cx('count', s.alert && s.value > 0 && 'is-alert')}>{s.value}</b></a></li>
-        ))}
+          );
+        })}
       </ul>
-    </aside>
+      {editor && <InlineAdd compact label={editor.add.label} placeholder={`${editor.add.label}: nome`} onAdd={editor.add.run} />}
+    </nav>
   );
 }

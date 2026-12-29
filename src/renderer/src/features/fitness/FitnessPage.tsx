@@ -5,7 +5,7 @@ import { usePref } from '../../core/hooks';
 import { TAG_NAMES } from '../../core/labels';
 import { sportOn } from '../../core/routine';
 import { update, useStore } from '../../core/store';
-import { MEASURES, type BodyEntry, type Measure, type Workout } from '../../core/types';
+import { MEASURES, type BodyEntry, type Hue, type Measure, type Workout } from '../../core/types';
 import { Blocks } from '../../ui/Blocks';
 import { LineChart, Meter, PERIODS } from '../../ui/charts';
 import { Button, cx, EditableText, Empty, IconButton, Limited, Pill, Segmented, Select } from '../../ui/kit';
@@ -15,7 +15,7 @@ import { BodyMap } from './BodyMap';
 import { EXERCISES, KIND_NAMES, type Exercise, type ExerciseKind } from './exercises';
 import { exerciseNames, LEVEL_NAMES, levelOf, MUSCLES, progress, WEEKLY_TARGET, weeklySets, type Level } from './training';
 
-const LEVEL_TONES: Record<Level, string> = { nada: 'plain', pouco: 'green', quase: 'green', ideal: 'green', acima: 'amber' };
+const LEVEL_HUES: Record<Level, Hue> = { nada: 'plain', pouco: 'violet', quase: 'violet', ideal: 'violet', acima: 'gold' };
 const number = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
 export const MEASURE_NAMES: Record<Measure, { nome: string; unidade: string }> = {
@@ -29,7 +29,7 @@ export const describeWorkout = (w: Workout): string => [
 ].filter(Boolean).join(', ');
 
 export const MusclePills = ({ primary, secondary }: { primary: string[]; secondary: string[] }) => (
-  <span className="pills">{primary.map((m) => <Pill key={m} tone="green">{m}</Pill>)}{secondary.map((m) => <Pill key={m}>{m}</Pill>)}</span>
+  <span className="pills">{primary.map((m) => <Pill key={m} hue="violet">{m}</Pill>)}{secondary.map((m) => <Pill key={m}>{m}</Pill>)}</span>
 );
 
 function ExerciseCard({ exercise }: { exercise: Exercise }) {
@@ -73,19 +73,24 @@ function Training() {
   const sportTomorrow = sportOn(state, addDays(today, 1));
 
   return (
-    <Page area="fitness" title="Treinos" sub={`Alvo de ${WEEKLY_TARGET} séries por músculo por semana, parando 1 a 2 repetições antes da falha.`}
-      actions={<Button variant="primary" onClick={() => open({ type: 'workout' })}><Plus size={15} />Registrar treino</Button>}>
+    <Page area="fitness" art="violet" title="Treinos" sub={`Alvo de ${WEEKLY_TARGET} séries por músculo por semana, parando 1 a 2 repetições antes da falha.`}>
       {(editing) => (
         <>
-          {!editing && (sportToday?.tag ?? sportTomorrow?.tag) && (
-            <p className="notice">
-              <TriangleAlert size={16} />
-              <span>{sportToday?.tag
-                ? <>Hoje tem <b>{TAG_NAMES[sportToday.tag]}</b> às {sportToday.hora_inicio}: deixe pernas pesadas e saltos para outro dia.</>
-                : <>Amanhã tem <b>{sportTomorrow?.tag && TAG_NAMES[sportTomorrow.tag]}</b>: pegue leve nas pernas para chegar inteiro.</>}</span>
-            </p>
-          )}
           <Blocks ctx="fitness.treinos" editing={editing} blocks={{
+            treinoHoje: {
+              look: 'gold',
+              body: (
+                <>
+                  <p className="gold-title">{state.weeklyPlan[weekday(today)] ?? 'Descanso'}</p>
+                  {(sportToday?.tag ?? sportTomorrow?.tag) && (
+                    <p className="gold-note"><TriangleAlert size={16} /><span>{sportToday?.tag
+                      ? <>Hoje tem <b>{TAG_NAMES[sportToday.tag]}</b> às {sportToday.hora_inicio}: deixe pernas pesadas e saltos para outro dia.</>
+                      : <>Amanhã tem <b>{sportTomorrow?.tag && TAG_NAMES[sportTomorrow.tag]}</b>: pegue leve nas pernas para chegar inteiro.</>}</span></p>
+                  )}
+                  <div className="gold-actions"><Button variant="ink" onClick={() => open({ type: 'workout' })}><Plus size={17} />Registrar treino</Button></div>
+                </>
+              ),
+            },
             avatarCorpo: {
               aside: <Segmented label="Semana" value={week} onChange={setWeek} options={[{ id: 'atual', label: 'Esta semana' }, { id: 'passada', label: 'Passada' }]} />,
               body: (
@@ -110,7 +115,7 @@ function Training() {
                 const total = thisWeek.get(m) ?? 0;
                 return (
                   <button key={m} type="button" className="volume-row" aria-pressed={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>
-                    <span>{m}</span><Meter value={(total / WEEKLY_TARGET) * 100} tone={LEVEL_TONES[levelOf(total)]} label={m} /><b className={cx(levelOf(total) === 'acima' && 'is-warn')}>{number(total)}</b>
+                    <span>{m}</span><Meter value={(total / WEEKLY_TARGET) * 100} hue={LEVEL_HUES[levelOf(total)]} label={m} /><b className={cx(levelOf(total) === 'acima' && 'is-warn')}>{number(total)}</b>
                   </button>
                 );
               })}</div>,
@@ -128,7 +133,7 @@ function Training() {
               body: names.length === 0 ? <Empty>Registre um treino para acompanhar a evolução.</Empty> : (
                 <>
                   <Select aria-label="Exercício" value={exercise} onChange={(e) => setPicked(e.target.value)}>{names.map((n) => <option key={n}>{n}</option>)}</Select>
-                  <LineChart label={`Evolução de ${exercise}`} days={period} points={evolution.points} format={(v) => `${number(v)} ${evolution.unit}`} formatAxis={number} />
+                  <LineChart hue="violet" label={`Evolução de ${exercise}`} days={period} points={evolution.points} format={(v) => `${number(v)} ${evolution.unit}`} formatAxis={number} />
                 </>
               ),
             },
@@ -158,7 +163,7 @@ function Measures() {
   const unit = MEASURE_NAMES[measure].unidade;
   const describe = (m: BodyEntry) => MEASURES.filter((k) => m[k] !== null).map((k) => `${MEASURE_NAMES[k].nome.toLowerCase()} ${number(m[k] ?? 0)} ${MEASURE_NAMES[k].unidade}`).join(', ');
   return (
-    <Page area="fitness" title="Medidas" actions={<Button variant="primary" onClick={() => open({ type: 'measures' })}><Plus size={15} />Registrar medidas</Button>}>
+    <Page area="fitness" art="violet" title="Medidas">
       {(editing) => (
         <Blocks ctx="fitness.medidas" editing={editing} blocks={{
           evolucaoPeso: {
@@ -166,7 +171,7 @@ function Measures() {
             body: (
               <>
                 <Segmented label="Medida" value={measure} onChange={setMeasure} options={MEASURES.map((id) => ({ id, label: MEASURE_NAMES[id].nome }))} />
-                <LineChart label={MEASURE_NAMES[measure].nome} days={period} format={(v) => `${number(v)} ${unit}`} formatAxis={number}
+                <LineChart hue="violet" label={MEASURE_NAMES[measure].nome} days={period} format={(v) => `${number(v)} ${unit}`} formatAxis={number}
                   points={[...new Map(entries.flatMap((m) => (m[measure] === null ? [] : [[m.data, { x: m.data, y: m[measure] }] as const]))).values()]} />
               </>
             ),

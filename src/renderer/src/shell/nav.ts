@@ -1,8 +1,10 @@
 import {
-  Briefcase, CalendarDays, Dumbbell, Folder, Heart, House, Layers, Trophy, Wallet, type LucideIcon,
+  Briefcase, CalendarDays, ChartNoAxesColumnIncreasing, CircleCheckBig, Dumbbell, Folder, Heart, House, Layers, Trophy, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { todayISO } from '../core/dates';
-import { allEntries, countOpen, dueEntries, itemLists } from '../core/tasks';
+import { label } from '../core/labels';
+import { allEntries, countOpen, dueEntries, itemLists, navLabel } from '../core/tasks';
+import type { Overlay } from '../ui/overlay';
 import { PERSONAL_SECTIONS, type AreaId, type State } from '../core/types';
 import { gamesOn, getGames, TEAM_IDS, TEAMS } from '../features/jogos/games';
 
@@ -28,13 +30,21 @@ export function attention(state: State, id: string): number {
   return entries.filter((e) => e.route.startsWith(`${id}/`)).length;
 }
 
-export interface SubItem { route: string; label: string; count?: number }
+export interface SubItem { route: string; label: string; count?: number; icon?: LucideIcon }
 
-/** Subpáginas de cada área, mostradas no painel lateral. */
+/** Subpáginas de cada área, mostradas como pílulas no topo. Hoje e Rotina formam um grupo só: o dia. */
 export function subItems(state: State, area: string): SubItem[] {
   const tab = state.customTabs[area];
   if (tab) return tab.lists.map((l) => ({ route: `${area}/${l.id}`, label: l.nome, count: countOpen(l.tasks) }));
   switch (area) {
+    case 'hoje':
+    case 'rotina':
+      return [
+        { route: 'hoje', label: navLabel(state, 'hoje'), icon: House },
+        { route: 'rotina/agenda', label: 'Agenda', icon: CalendarDays },
+        { route: 'rotina/habitos', label: label(state, 'cardHabitos'), icon: CircleCheckBig },
+        { route: 'rotina/progresso', label: 'Progresso', icon: ChartNoAxesColumnIncreasing },
+      ];
     case 'trabalho':
       return state.workBoards.map((b) => ({ route: `trabalho/${b.id}`, label: b.nome, count: countOpen(state.workTasks.filter((t) => t.board === b.id)) }));
     case 'pessoal': {
@@ -61,3 +71,15 @@ export function subItems(state: State, area: string): SubItem[] {
   }
 }
 
+/** A criação que faz mais sentido em cada área: é o botão dourado do topo. */
+export function primaryAction(state: State, area: string, sub: string): { label: string; overlay: Overlay } {
+  const tab = state.customTabs[area];
+  const list = tab?.lists.find((l) => l.id === sub) ?? tab?.lists[0];
+  if (list) return { label: 'Nova tarefa', overlay: { type: 'newTask', at: { kind: 'custom', tab: area, list: list.id } } };
+  const board = state.workBoards.find((b) => b.id === sub) ?? state.workBoards[0];
+  if (area === 'trabalho' && board) return { label: 'Nova tarefa', overlay: { type: 'newTask', at: { kind: 'work', board: board.id } } };
+  if (area === 'financas') return { label: 'Nova transação', overlay: { type: 'transaction', id: null } };
+  if (area === 'fitness') return sub === 'medidas' ? { label: 'Registrar medidas', overlay: { type: 'measures' } } : { label: 'Registrar treino', overlay: { type: 'workout' } };
+  if (area === 'pessoal' || area === 'jogos' || area === 'quadro') return { label: 'Criar', overlay: { type: 'palette' } };
+  return { label: 'Novo bloco', overlay: { type: 'routineBlock', id: null, day: new Date().getDay() } };
+}

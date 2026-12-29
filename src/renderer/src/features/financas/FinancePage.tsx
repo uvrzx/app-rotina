@@ -1,28 +1,29 @@
-import { ArrowDownRight, ArrowUpRight, Plus, TriangleAlert, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { addDays, addMonths, formatDay, formatMonth, monthOf, relativeDay, todayISO } from '../../core/dates';
 import { balance, balanceHistory, hasCategory, money, monthTotals, parseMoney, percentChange, renameCategory, spentByCategory, sum } from '../../core/finance';
 import { usePref } from '../../core/hooks';
 import { update, useStore } from '../../core/store';
 import { isOpen } from '../../core/tasks';
-import type { Item, State } from '../../core/types';
+import type { Hue, Item, State } from '../../core/types';
 import { Blocks, Labeled } from '../../ui/Blocks';
 import { Donut, LineChart, Meter, PERIODS } from '../../ui/charts';
-import { Button, cx, EditableText, Empty, IconButton, InlineAdd, Input, Limited, Segmented } from '../../ui/kit';
+import { cx, EditableText, Empty, IconButton, InlineAdd, Input, Limited, Segmented } from '../../ui/kit';
 import { act, open, toast } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
 import { AddItem, ItemRow } from '../pessoal/ItemPanel';
 
-const HUES = ['green', 'blue', 'amber', 'purple', 'orange', 'pink', 'red', 'plain'];
+/** As quatro cores da casa e, depois, as versões profundas delas. */
+const COLORS = ['gold', 'violet', 'blue', 'rose', 'gold-deep', 'violet-deep', 'blue-deep', 'rose-deep'];
 const categoryColor = (state: State, name: string): string => {
   const index = state.finance.categorias.indexOf(name);
-  return `var(--${HUES[(index < 0 ? HUES.length - 1 : index) % HUES.length] ?? 'plain'}-solid)`;
+  return index < 0 ? 'var(--faint)' : `var(--${COLORS[index % COLORS.length] ?? 'gold'}-fill)`;
 };
 
-function Stat({ value, change, goodWhenUp, tone }: { value: number; change?: number | null; goodWhenUp?: boolean; tone?: string }) {
+function Stat({ value, change, goodWhenUp, hue }: { value: number; change?: number | null; goodWhenUp?: boolean; hue?: Hue }) {
   const up = (change ?? 0) > 0;
   return (
-    <div className="stat" data-tone={tone}>
+    <div className="stat" data-hue={hue}>
       <strong>{money(value)}</strong>
       {change != null && change !== 0 && (
         <span className={cx('delta', up === goodWhenUp ? 'is-good' : 'is-bad')}>
@@ -48,7 +49,7 @@ function Overview() {
   const late = nextBill?.data && nextBill.data < today;
 
   return (
-    <Page area="financas" sub={formatMonth(today)} actions={<Button variant="primary" onClick={() => open({ type: 'transaction', id: null })}><Plus size={15} />Nova transação</Button>}>
+    <Page area="financas" art="blue" eyebrow={formatMonth(today)}>
       {(editing) => (
         <>
           {nextBill?.data && !editing && (
@@ -58,13 +59,13 @@ function Overview() {
             </a>
           )}
           <Blocks ctx="financas.overview" editing={editing} blocks={{
-            saldoTotal: { body: <Stat value={balance(state)} /> },
-            receitasMes: { body: <Stat value={now.income} change={percentChange(now.income, before.income)} goodWhenUp tone="green" /> },
-            despesasMes: { body: <Stat value={now.expenses} change={percentChange(now.expenses, before.expenses)} goodWhenUp={false} tone="red" /> },
-            economiaMes: { body: <Stat value={now.saved} tone={now.saved < 0 ? 'red' : 'green'} /> },
+            saldoTotal: { look: 'gold', body: <Stat value={balance(state)} /> },
+            receitasMes: { body: <Stat value={now.income} change={percentChange(now.income, before.income)} goodWhenUp hue="blue" /> },
+            despesasMes: { body: <Stat value={now.expenses} change={percentChange(now.expenses, before.expenses)} goodWhenUp={false} hue="rose" /> },
+            economiaMes: { body: <Stat value={now.saved} hue={now.saved < 0 ? 'rose' : 'blue'} /> },
             evolucaoSaldo: {
               aside: <Segmented label="Período" value={period} options={PERIODS} onChange={setPeriod} />,
-              body: <LineChart label="Saldo" days={period} points={balanceHistory(state)} format={money} formatAxis={(v) => Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(v)} />,
+              body: <LineChart hue="blue" label="Saldo" days={period} points={balanceHistory(state)} format={money} formatAxis={(v) => Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(v)} />,
             },
             gastosCategoria: {
               body: spent.length === 0 ? <Empty>Nenhuma despesa neste mês.</Empty> : (
@@ -113,7 +114,7 @@ function Bills() {
   const open = finance.contas.filter(isOpen).sort((a, b) => (a.data ?? '9').localeCompare(b.data ?? '9'));
   const paid = finance.contas.filter((c) => !isOpen(c)).sort((a, b) => (b.data ?? '').localeCompare(a.data ?? ''));
   return (
-    <Page area="financas" title={<Labeled name="cardContasPagar" />} sub="Ao marcar uma conta mensal como paga, a do mês seguinte é criada.">
+    <Page area="financas" art="blue" title={<Labeled name="cardContasPagar" />} sub="Ao marcar uma conta mensal como paga, a do mês seguinte é criada.">
       <div className="card">
         <AddItem path="contas" withValue withDate monthly placeholder="Nova conta" />
         <BillGroup title="Atrasadas" bills={open.filter((c) => c.data && c.data < today)} />
@@ -158,7 +159,7 @@ function BudgetRow({ name, spent }: { name: string; spent: number }) {
       })}><X size={14} /></IconButton>
       {limit !== undefined && (
         <div className="budget-meter">
-          <Meter value={used} tone={used > 100 ? 'red' : used > 80 ? 'amber' : 'green'} label={`${Math.round(used)}% do limite de ${name}`} />
+          <Meter value={used} hue={used > 100 ? 'rose' : used > 80 ? 'gold' : 'blue'} label={`${Math.round(used)}% do limite de ${name}`} />
           <small className={cx(used > 100 && 'is-late')}>{used > 100 ? `Passou ${money(spent - limit)}` : `Restam ${money(limit - spent)}`}</small>
         </div>
       )}
@@ -170,7 +171,7 @@ function Budget() {
   const state = useStore();
   const spent = spentByCategory(state, monthOf(todayISO()));
   return (
-    <Page area="financas" title={<Labeled name="cardOrcamento" />} sub={`Gasto de ${formatMonth(todayISO())} contra o limite de cada categoria.`}>
+    <Page area="financas" art="blue" title={<Labeled name="cardOrcamento" />} sub={`Gasto de ${formatMonth(todayISO())} contra o limite de cada categoria.`}>
       <div className="card">
         {state.finance.categorias.map((name) => <BudgetRow key={name} name={name} spent={spent.get(name) ?? 0} />)}
         <InlineAdd label="Nova categoria" placeholder="Nome da categoria" onAdd={(name) => {

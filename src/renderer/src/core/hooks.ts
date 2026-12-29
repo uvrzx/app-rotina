@@ -51,11 +51,11 @@ const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
 export const themeChoice = (): ThemeChoice => {
   const saved = localStorage.getItem(THEME_KEY);
-  return saved === 'light' || saved === 'dark' ? saved : 'system';
+  // O visual nasceu escuro: é o padrão de quem não escolheu.
+  return saved === 'light' || saved === 'system' ? saved : 'dark';
 };
 export function applyTheme(choice: ThemeChoice = themeChoice()): void {
-  if (choice === 'system') localStorage.removeItem(THEME_KEY);
-  else localStorage.setItem(THEME_KEY, choice);
+  localStorage.setItem(THEME_KEY, choice);
   document.documentElement.dataset['theme'] = choice === 'system' ? (systemDark.matches ? 'dark' : 'light') : choice;
   void window.rotina?.setTheme(choice);
 }

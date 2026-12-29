@@ -24,6 +24,14 @@ describe('leitura de dados salvos', () => {
     expect(readState(v1).blockLayout['hoje']).toEqual(['agora', 'jogosHoje', 'progresso', 'timeline', 'habitosRapidos', 'atalhos']);
   });
 
+  it('da versão 2, renova a ordem de Hoje só de quem não mexeu nela', () => {
+    const v2 = (hoje: string[]) => ({ ...defaultState(), version: 2, nome: undefined, blockLayout: { hoje, 'fitness.treinos': ['volumeSemanal'] } });
+    const untouched = readState(v2(['agora', 'progresso', 'prazosHoje', 'jogosHoje', 'timeline', 'habitosRapidos', 'atalhos']));
+    expect(untouched.blockLayout).toMatchObject({ hoje: defaultState().blockLayout['hoje'], 'fitness.treinos': ['treinoHoje', 'volumeSemanal'] });
+    expect(untouched.nome).toBe('');
+    expect(readState(v2(['timeline', 'agora'])).blockLayout['hoje']).toEqual(['timeline', 'agora']);
+  });
+
   it('usa o grupo antigo quando o treino não tinha músculos', () => {
     expect(readState(v1).fitness.workouts.find((w) => w.exercicio === 'Supino reto')?.primary).toEqual(['Peito']);
   });
@@ -52,6 +60,6 @@ describe('leitura de dados salvos', () => {
 
   it('recusa arquivos de outra coisa e de versões futuras', () => {
     for (const other of [null, [], 'x', {}, { nome: 'outro app' }]) expect(() => readState(other)).toThrow('não é um backup');
-    expect(() => readState({ ...defaultState(), version: 3 })).toThrow('versão mais nova');
+    expect(() => readState({ ...defaultState(), version: 4 })).toThrow('versão mais nova');
   });
 });

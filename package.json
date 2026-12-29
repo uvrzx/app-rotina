@@ -1,7 +1,7 @@
 {
   "name": "rotina",
   "productName": "Rotina",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Rotina pessoal, trabalho, finanças, treino e jogos em um programa para o computador.",
   "author": "uvrzx",
   "license": "UNLICENSED",
@@ -22,7 +22,9 @@
     "build:web": "vite build"
   },
   "devDependencies": {
-    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/dm-sans": "^6.0.1",
+    "@fontsource/allura": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

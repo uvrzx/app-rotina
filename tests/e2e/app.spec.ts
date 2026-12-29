@@ -99,37 +99,77 @@ test('recupera do backup quando o arquivo está estragado', async () => {
 test('personaliza os blocos: mover, redimensionar, remover e adicionar', async () => {
   const page = await launch();
   const order = () => page.locator('.block:not(.drag-ghost)').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset['block']));
-  const before = await order();
+  expect(await order()).toEqual(['agora', 'timeline', 'prazosHoje', 'jogosHoje', 'habitosRapidos', 'progresso', 'atalhos']);
   await page.getByRole('button', { name: 'Personalizar' }).click();
-  const grip = page.locator('[data-block=jogosHoje] .block-grip');
-  await grip.hover();
+  const jogos = page.locator('[data-block=jogosHoje]');
+  await jogos.scrollIntoViewIfNeeded();
+  await jogos.locator('.block-grip').hover();
   await page.mouse.down();
-  const first = await page.locator('[data-block=progresso]').boundingBox();
+  const first = await page.locator('[data-block=prazosHoje]').boundingBox();
   if (!first) throw new Error('bloco fora da tela');
   await page.mouse.move(first.x + 20, first.y + 40, { steps: 15 });
   await page.mouse.up();
-  await expect.poll(order).toEqual([before[0], 'jogosHoje', 'progresso', ...before.slice(2).filter((id) => id !== 'jogosHoje')]);
+  await expect.poll(order).toEqual(['agora', 'timeline', 'jogosHoje', 'prazosHoje', 'habitosRapidos', 'progresso', 'atalhos']);
 
   await expect(page.locator('.drag-ghost')).toHaveCount(0);
-  const jogos = page.locator('[data-block=jogosHoje]');
   await jogos.locator('.block-resize').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(jogos).toHaveAttribute('style', /--span: ?5/);
+  await expect(jogos).toHaveAttribute('style', /--span: ?7/);
   // O vizinho desliza por cima da alça enquanto se acomoda.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  const settled = () => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.id === 'flip').map((a) => a.finished)));
+  await settled();
   const edge = await jogos.locator('.block-resize').boundingBox();
   if (!edge) throw new Error('alça fora da tela');
   await page.mouse.move(edge.x + 9, edge.y + 40);
   await page.mouse.down();
-  await page.mouse.move(edge.x + 260, edge.y + 40, { steps: 8 });
+  await page.mouse.move(edge.x - 300, edge.y + 40, { steps: 8 });
   await page.mouse.up();
-  await expect(jogos).not.toHaveAttribute('style', /--span: ?5/);
+  await expect(jogos).not.toHaveAttribute('style', /--span: ?7/);
   await page.keyboard.press('Control+z');
-  await expect(jogos).toHaveAttribute('style', /--span: ?5/);
+  await expect(jogos).toHaveAttribute('style', /--span: ?7/);
   await page.locator('[data-block=atalhos] .block-remove').click();
   await expect(page.locator('[data-block=atalhos]')).toHaveCount(0);
   await page.locator('.block-gallery button', { hasText: 'Atalhos' }).click();
   await expect(page.locator('[data-block=atalhos]')).toHaveCount(1);
+});
+
+test('foco: começa num bloco, segue nas outras áreas e depois de fechar, e conclui', async () => {
+  let page = await launch();
+  await page.getByRole('button', { name: 'seu nome?' }).click();
+  await page.keyboard.type('Lia');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.hand')).toContainText('Lia');
+
+  // Um bloco que cobre o dia inteiro garante que existe "agora" a qualquer hora do teste.
+  const day = new Date().getDay();
+  await quit();
+  const data = saved() as unknown as { routine: object[][]; nome: string };
+  expect(data.nome).toBe('Lia');
+  data.routine[day] = [{ id: 'b1', nome: 'Escrever artigo', hora_inicio: '00:00', hora_fim: '23:59', tag: 'trabalho' }];
+  writeFileSync(join(dir, 'rotina.json'), JSON.stringify(data));
+
+  page = await launch();
+  const panel = page.locator('.focus');
+  await panel.getByRole('button', { name: '25 min' }).click();
+  await expect(panel.locator('.count-down')).toHaveText('25:00');
+  await page.locator('[data-block=agora]').getByRole('button', { name: 'Iniciar foco' }).click();
+  await expect(panel.locator('.count-down')).toHaveText(/^24:5\d$/);
+  await go(page, 'trabalho');
+  await expect(page.locator('.focus-chip')).toContainText('Escrever artigo');
+  await page.getByRole('button', { name: 'Pausar foco' }).click();
+  await quit();
+
+  page = await launch();
+  await expect(page.locator('.focus .count-down')).toHaveText(/^24:/);
+  await page.locator('.focus').getByRole('button', { name: 'Concluir Escrever artigo' }).click();
+  await expect(page.locator('.day-bar button')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.focus')).toContainText('Tudo feito por hoje');
+
+  await page.getByRole('button', { name: 'Novo bloco' }).first().click();
+  await page.getByRole('textbox', { name: 'Nome' }).fill('Reunião');
+  await page.getByLabel('Início').fill('10:00');
+  await page.getByRole('button', { name: 'Criar bloco' }).click();
+  await expect(page.locator('.form-error')).toContainText('Já existe um bloco nesse horário: Escrever artigo');
 });
 
 test('paga conta mensal, registra treino pela busca e abre todas as telas', async () => {
@@ -154,7 +194,7 @@ test('paga conta mensal, registra treino pela busca e abre todas as telas', asyn
   await go(page, 'fitness/treinos');
   await expect(page.locator('[data-block=historicoTreino]')).toContainText('3 x 12, peso do corpo');
 
-  for (const route of ['hoje', 'rotina', 'trabalho', 'pessoal/diario', 'pessoal/objetivos', 'pessoal/residencial', 'financas', 'financas/orcamento', 'fitness/medidas', 'jogos', 'quadro', 'nao-existe']) {
+  for (const route of ['hoje', 'rotina/agenda', 'rotina/habitos', 'rotina/progresso', 'trabalho', 'pessoal/diario', 'pessoal/objetivos', 'pessoal/residencial', 'financas', 'financas/orcamento', 'fitness/medidas', 'jogos', 'quadro', 'nao-existe']) {
     await go(page, route);
     await expect(page.locator('.page h1')).toBeVisible();
   }
@@ -191,6 +231,32 @@ test('janelas: reabrir a busca, arrastar aba com a cópia visível e desfazer se
   await expect(rows.first()).toContainText('Hoje');
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
   await expect(rows.first()).toContainText('Estúdio');
+});
+
+test('pílulas do topo: criar, arrastar e renomear um quadro', async () => {
+  const page = await launch();
+  await go(page, 'trabalho');
+  const tabs = page.locator('.subnav li');
+  await page.getByRole('button', { name: 'Novo board' }).click();
+  await page.getByPlaceholder('Novo board: nome').fill('Podcast');
+  await page.keyboard.press('Enter');
+  await expect(tabs.last()).toContainText('Podcast');
+  await expect(page.locator('.hero h1')).toHaveText('Podcast');
+
+  await tabs.last().locator('[data-drag-handle]').hover();
+  await page.mouse.down();
+  const first = await tabs.first().boundingBox();
+  if (!first) throw new Error('pílula fora da tela');
+  await page.mouse.move(first.x + 12, first.y + 20, { steps: 12 });
+  await page.mouse.up();
+  await expect(tabs.first()).toContainText('Podcast');
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Opções de Podcast' }).click();
+  await page.getByRole('button', { name: 'Renomear', exact: true }).click();
+  await page.keyboard.type('Programa');
+  await page.keyboard.press('Enter');
+  await expect(tabs.first()).toContainText('Programa');
 });
 
 test('a tela pode se recarregar, mas não sair do programa', async () => {

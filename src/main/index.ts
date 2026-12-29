@@ -13,8 +13,8 @@ const ORIGIN = 'app://rotina';
 const RENDERER_DIR = join(import.meta.dirname, '../renderer');
 const DEV_URL = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
 const TITLE_BAR = {
-  light: { color: '#00000000', symbolColor: '#17171a', height: 44 },
-  dark: { color: '#00000000', symbolColor: '#f0f0f1', height: 44 },
+  light: { color: '#00000000', symbolColor: '#17141f', height: 44 },
+  dark: { color: '#00000000', symbolColor: '#fff9f0', height: 44 },
 } as const;
 const CSP = [
   "default-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data:",
@@ -37,7 +37,7 @@ let maximizeOnShow = false;
 const dataFile = new DataFile(app.getPath('userData'));
 const prefsPath = join(app.getPath('userData'), 'programa.json');
 interface Prefs { closeToTray: boolean; theme: ThemeChoice; trayHintShown: boolean; bounds?: Rectangle; maximized?: boolean }
-const prefs: Prefs = { closeToTray: true, theme: 'system', trayHintShown: false };
+const prefs: Prefs = { closeToTray: true, theme: 'dark', trayHintShown: false };
 const asTheme = (value: unknown): ThemeChoice => (value === 'light' || value === 'dark' ? value : 'system');
 
 function readPrefs(): void {
@@ -95,7 +95,7 @@ function createWindow(): void {
     show: false,
     title: 'Rotina',
     icon: resource('icon.png'),
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e0e0f' : '#eeeeec',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0c0c0f' : '#f3f2f8',
     titleBarStyle: 'hidden',
     titleBarOverlay: titleBar(),
     webPreferences: {

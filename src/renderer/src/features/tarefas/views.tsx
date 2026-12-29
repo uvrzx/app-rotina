@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Plus, Share2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Plus, Share2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { addDays, addMonths, daysBetween, formatDay, formatDayYear, formatMonth, mondayOf, monthGrid, monthOf, parseISO, relativeDay, todayISO, WEEKDAYS_SHORT } from '../../core/dates';
-import { label, STATUSES, TIER_NAMES } from '../../core/labels';
+import { label, STATUSES, TIER_HUES, TIER_NAMES } from '../../core/labels';
 import { useStore } from '../../core/store';
 import { daysLate, isOpen } from '../../core/tasks';
 import type { ISODate, Status, Tier } from '../../core/types';
@@ -24,12 +24,17 @@ export interface CardData {
 export interface TaskActions {
   open: (id: string) => void;
   move: (id: string, status: Status, before: string | null) => void;
+  focus: (id: string) => void;
   add?: (preset: { status?: Status; prazo?: ISODate }) => void;
 }
 interface ViewProps { cards: CardData[]; actions: TaskActions }
 
 const toggleDone = (card: CardData, actions: TaskActions) => actions.move(card.id, isOpen(card) ? 'concluido' : 'a_fazer', null);
-const TierPill = ({ tier }: { tier: Tier }) => (tier === 'normal' ? null : <Pill tone={tier}>{TIER_NAMES[tier]}</Pill>);
+const TierPill = ({ tier }: { tier: Tier }) => (tier === 'normal' ? null : <Pill hue={TIER_HUES[tier]}>{TIER_NAMES[tier]}</Pill>);
+
+const PlayButton = ({ card, actions }: { card: CardData; actions: TaskActions }) => (
+  <IconButton className="task-play" label={`Iniciar foco em ${card.title}`} onClick={(e) => { e.stopPropagation(); actions.focus(card.id); }}><Play size={14} /></IconButton>
+);
 
 export function Due({ card }: { card: Pick<CardData, 'due' | 'status'> }) {
   if (!card.due) return null;
@@ -66,7 +71,7 @@ export function Board({ cards, actions }: ViewProps) {
                   if (next) { e.preventDefault(); actions.move(c.id, next.id, null); }
                 }}
               >
-                <div className="task-top"><Check checked={!isOpen(c)} label={`Concluir ${c.title}`} onChange={() => toggleDone(c, actions)} /><h4>{c.title}</h4></div>
+                <div className="task-top"><Check checked={!isOpen(c)} label={`Concluir ${c.title}`} onChange={() => toggleDone(c, actions)} /><h4>{c.title}</h4>{isOpen(c) && <PlayButton card={c} actions={actions} />}</div>
                 {c.notes && <p className="task-notes">{c.notes}</p>}
                 {(c.due || c.origin || c.shared || c.tier !== 'normal') && (
                   <footer>
@@ -96,7 +101,7 @@ export function List({ cards, actions }: ViewProps) {
               <div key={c.id} className={cx('row', !isOpen(c) && 'is-done')}>
                 <Check checked={!isOpen(c)} label={`Concluir ${c.title}`} onChange={() => toggleDone(c, actions)} />
                 <button type="button" className="row-title" onClick={() => actions.open(c.id)}>{c.title}</button>
-                {c.shared && <Share2 size={13} aria-label="Compartilhada" />}<TierPill tier={c.tier} /><Due card={c} />
+                {c.shared && <Share2 size={13} aria-label="Compartilhada" />}<TierPill tier={c.tier} /><Due card={c} />{isOpen(c) && <PlayButton card={c} actions={actions} />}
               </div>
             ))}
             {group.length === 0 && <Empty>Nada aqui.</Empty>}
@@ -124,7 +129,7 @@ export function Table({ cards, actions }: ViewProps) {
                 </select>
               </td>
               <td>{c.due ? <>{formatDayYear(c.due)} <Due card={c} /></> : 'sem prazo'}</td>
-              <td><Pill tone={c.tier}>{TIER_NAMES[c.tier]}</Pill></td>
+              <td><Pill hue={TIER_HUES[c.tier]}>{TIER_NAMES[c.tier]}</Pill></td>
               <td>{c.shared ? 'sim' : 'não'}</td>
             </tr>
           ))}
@@ -156,7 +161,7 @@ export function Calendar({ cards, actions }: ViewProps) {
                 {actions.add && <IconButton label={`Nova tarefa em ${formatDay(day)}`} onClick={() => actions.add?.({ prazo: day })}><Plus size={13} /></IconButton>}
               </header>
               {due.slice(0, 3).map((c) => (
-                <button key={c.id} type="button" data-tier={c.tier} className={cx('calendar-task', !isOpen(c) && 'is-done')} onClick={() => actions.open(c.id)}>{c.title}</button>
+                <button key={c.id} type="button" data-hue={TIER_HUES[c.tier]} className={cx('calendar-task', !isOpen(c) && 'is-done')} onClick={() => actions.open(c.id)}>{c.title}</button>
               ))}
               {due.length > 3 && <small title={due.slice(3).map((c) => c.title).join('\n')}>+{due.length - 3}</small>}
             </div>
@@ -194,7 +199,7 @@ export function Gantt({ cards, actions }: ViewProps) {
               <div className="gantt-track">
                 {visible ? (
                   <button
-                    type="button" className={cx('gantt-bar', !isOpen(c) && 'is-done')} data-tier={c.tier} aria-label={`Abrir ${c.title}`}
+                    type="button" className={cx('gantt-bar', !isOpen(c) && 'is-done')} data-hue={TIER_HUES[c.tier]} aria-label={`Abrir ${c.title}`}
                     title={[c.start && `início ${formatDay(c.start)}`, c.due && `prazo ${formatDay(c.due)}`].filter(Boolean).join(', ')}
                     style={{ gridColumn: `${Math.max(0, start) + 1} / ${Math.min(GANTT_DAYS, end + 1) + 1}` }}
                     onClick={() => actions.open(c.id)}

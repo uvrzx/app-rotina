@@ -30,6 +30,8 @@ export interface Item {
 
 export const TAGS = ['trabalho', 'treino', 'volei', 'futsal', 'estudo', 'almoco', 'livre', 'sono'] as const;
 export type Tag = (typeof TAGS)[number];
+/** Cores da interface. Cada categoria da rotina tem a sua; plain é neutro. */
+export type Hue = 'gold' | 'violet' | 'blue' | 'rose' | 'plain';
 export interface RoutineBlock {
   id: string;
   nome: string;
@@ -76,7 +78,9 @@ export const PERSONAL_SECTIONS = ['diario', 'objetivos', 'wishlist', 'residencia
 export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
 
 export interface State {
-  version: 2;
+  version: 3;
+  /** Como a pessoa quer ser chamada; vazio até ela dizer. */
+  nome: string;
   /** Blocos por dia da semana, 0 = domingo. */
   routine: RoutineBlock[][];
   habits: Habit[];

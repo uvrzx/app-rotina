@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { go, useNow, useRoute } from './core/hooks';
-import { runReminders } from './shell/reminders';
 import { getState, undo, useStore } from './core/store';
 import { FinancePage } from './features/financas/FinancePage';
 import { FitnessPage } from './features/fitness/FitnessPage';
+import { clearFocus, completeTarget, describe, onFocusEnd, useFocus } from './features/foco/focus';
 import { TodayPage } from './features/hoje/TodayPage';
 import { GamesPage } from './features/jogos/GamesPage';
 import { refreshGames } from './features/jogos/games';
@@ -13,8 +13,9 @@ import { CustomPage } from './features/tarefas/CustomPage';
 import { SharedPage } from './features/tarefas/SharedPage';
 import { WorkPage } from './features/tarefas/WorkPage';
 import { navEntries } from './shell/nav';
+import { notify, runReminders } from './shell/reminders';
 import { Overlays } from './shell/Overlays';
-import { Panel, Rail, TopBar, usePanel } from './shell/Shell';
+import { Header, Rail } from './shell/Shell';
 import { Toasts } from './shell/Toasts';
 import { open, toast } from './ui/overlay';
 
@@ -29,7 +30,7 @@ export function App() {
   const state = useStore();
   const { area, sub } = useRoute();
   const now = useNow();
-  const [panelOpen, setPanelOpen] = usePanel();
+  const focus = useFocus();
 
   useEffect(() => { void runReminders(getState(), now); }, [now]);
   useEffect(() => { void refreshGames(); }, [now]);
@@ -40,7 +41,6 @@ export function App() {
       const key = event.key.toLowerCase();
       const area = /^[1-9]$/.test(key) ? navEntries(getState()).filter((n) => n.visible)[Number(key) - 1] : undefined;
       if (key === 'k') open({ type: 'palette' });
-      else if (key === 'b') setPanelOpen(!panelOpen);
       else if (key === ',') open({ type: 'settings' });
       else if (key === 'z' && !isTyping(event.target)) { if (undo()) toast('Última alteração desfeita'); }
       else if (area) go(area.id);
@@ -49,17 +49,31 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [panelOpen, setPanelOpen]);
+  }, []);
+
+  useEffect(() => {
+    onFocusEnd((target) => {
+      const name = describe(getState(), target)?.name;
+      if (!name) return;
+      void notify({ title: 'Foco concluído', body: name });
+      toast(`Foco em “${name}” terminou`, { action: { label: 'Concluir', run: () => completeTarget(target) } });
+    });
+  }, []);
+  // O alvo foi concluído ou excluído por outra tela: não sobra o que cronometrar.
+  useEffect(() => { if (focus && !describe(state, focus.target)) clearFocus(); }, [focus, state]);
 
   const custom = state.customTabs[area];
   const Builtin = area in PAGES ? PAGES[area as keyof typeof PAGES] : TodayPage;
 
+  const known = custom || area in PAGES ? area : 'hoje';
+  // Cada página começa do topo e com a sua entrada; o foco é a mesma tela Hoje.
+  const hash = area === 'rotina' ? `${area}/${sub}` : area;
+
   return (
-    <div className="shell" data-panel={panelOpen}>
-      <Rail area={custom || area in PAGES ? area : 'hoje'} />
-      <TopBar panelOpen={panelOpen} onTogglePanel={() => setPanelOpen(!panelOpen)} />
-      <Panel area={area} sub={sub} />
-      <main className="content" data-scroll key={area}>
+    <div className="shell" data-area={known}>
+      <Header area={known} sub={sub} />
+      <Rail area={known} />
+      <main className="content" data-scroll data-focus={sub === 'foco' || undefined} key={hash}>
         {custom ? <CustomPage tab={custom} sub={sub} /> : <Builtin sub={sub} />}
       </main>
       <Overlays />

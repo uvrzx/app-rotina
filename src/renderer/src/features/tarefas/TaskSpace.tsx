@@ -8,6 +8,7 @@ import { addTask, BLANK_TASK, effectiveTier, isOpen, moveTask, tasksAt, type Pla
 import type { Task, Tier } from '../../core/types';
 import { Button, Input, Segmented, Select } from '../../ui/kit';
 import { open, toast } from '../../ui/overlay';
+import { startFocus } from '../foco/focus';
 import { Board, Calendar, Gantt, List, Table, type CardData, type TaskActions } from './views';
 
 const icon = (Icon: typeof Kanban, text: string) => <><Icon size={14} />{text}</>;
@@ -71,6 +72,7 @@ export function TaskSpace({ tasks, place }: { tasks: Task[]; place: Place }) {
   const actions: TaskActions = {
     open: (id) => open({ type: 'task', ref: refTo(id) }),
     move: (id, status, before) => update((s) => moveTask(tasksAt(s, refTo(id)), id, status, before)),
+    focus: (id) => startFocus({ kind: 'task', ref: refTo(id) }),
     add: (preset) => open({ type: 'newTask', at: place, ...preset }),
   };
   const onAdd = (fields: Partial<Task>) => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, addMonths, daysBetween, formatDuration, isISODate, mondayOf, monthGrid, relativeDay } from '../../src/renderer/src/core/dates';
 import { balance, balanceHistory, monthTotals, parseMoney, payBill, percentChange, renameCategory, spentByCategory } from '../../src/renderer/src/core/finance';
-import { blockRange, blocksOn, currentAndNext, cycleHabit, habitStreak } from '../../src/renderer/src/core/routine';
+import { blockRange, blocksOn, conflictFor, currentAndNext, cycleHabit, habitStreak, periodDates, progressOn, timeByCategory, toggleBlock } from '../../src/renderer/src/core/routine';
 import { defaultState } from '../../src/renderer/src/core/state';
 import { allEntries, effectiveTier, itemsAt, moveTask, setStatus } from '../../src/renderer/src/core/tasks';
 import type { Item, State, Task, Transaction } from '../../src/renderer/src/core/types';
@@ -44,6 +44,28 @@ describe('rotina', () => {
   });
   it('bloco que cruza a meia-noite termina no dia seguinte', () => {
     expect(blockRange({ id: 'x', nome: 'x', hora_inicio: '23:00', hora_fim: '01:00', tag: null })).toEqual({ start: 1380, end: 1500 });
+  });
+  it('avisa conflito de horário, menos com tempo livre e com ele mesmo', () => {
+    const at = (hora_inicio: string, hora_fim: string | null, id = 'novo') => ({ id, nome: 'Novo', hora_inicio, hora_fim, tag: null });
+    expect(conflictFor(s, at('11:30', '12:30'), [1])?.nome).toBe('Trabalho');
+    expect(conflictFor(s, at('10:00', '10:30'), [1])).toBeUndefined();
+    expect(conflictFor(s, at('20:00', '21:00'), [1])).toBeUndefined();
+    expect(conflictFor(s, at('20:00', '21:00'), [1, 3])?.nome).toBe('Vôlei');
+    expect(conflictFor(s, at('08:15', '08:45', 'acordar'), [1])).toBeUndefined();
+    expect(conflictFor(s, at('11:00', null), [1])).toBeUndefined();
+  });
+  it('bloco criado dentro do tempo livre passa a ser o atual', () => {
+    s.routine[1]?.push({ id: 'cinema', nome: 'Cinema', hora_inicio: '20:00', hora_fim: '22:00', tag: null });
+    const now = (h: number) => currentAndNext(blocksOn(s, '2026-12-28'), h * 60).current?.nome;
+    expect([now(19), now(21), now(22)]).toEqual(['Livre', 'Cinema', 'Livre']);
+  });
+  it('soma progresso e tempo por categoria, contando a partir do primeiro registro', () => {
+    expect(periodDates(s, 'ano', '2026-12-29')).toEqual(['2026-12-29']);
+    toggleBlock(s, '2026-12-28', 'trabalho1');
+    expect(periodDates(s, 'semana', '2026-12-29')).toEqual(['2026-12-28', '2026-12-29']);
+    expect(periodDates(s, 'dia', '2026-12-29')).toEqual(['2026-12-29']);
+    expect(progressOn(s, ['2026-12-28'])).toEqual({ done: 1, total: 8, percent: 13 });
+    expect(timeByCategory(s, ['2026-12-28']).get('gold')).toEqual({ done: 90, total: 360 });
   });
   it('hoje em aberto não zera a sequência; pular zera', () => {
     s.habitLog = { '2026-12-26': { agua: 'done' }, '2026-12-27': { agua: 'done' } };

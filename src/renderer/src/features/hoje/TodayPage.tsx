@@ -1,79 +1,97 @@
-import { ArrowRight, TriangleAlert, Trophy } from 'lucide-react';
-import { addDays, formatDay, formatDuration, formatLong, nowMinutes, pad, relativeDay, toISO, toMinutes, weekday, WEEKDAYS_SHORT } from '../../core/dates';
+import { ArrowUpRight, Check as CheckIcon, Clock, Flame, Pause, Play, Share2, TriangleAlert, Trophy } from 'lucide-react';
+import { addDays, formatDay, formatDuration, formatEyebrow, nowMinutes, relativeDay, toISO, toMinutes, weekday, WEEKDAYS_SHORT } from '../../core/dates';
 import { useNow } from '../../core/hooks';
-import { MARK_NAMES, TAG_NAMES } from '../../core/labels';
-import { blockRange, blocksOn, currentAndNext, cycleHabit, habitMark, habitStreak, isBlockDone, toggleBlock } from '../../core/routine';
+import { MARK_NAMES } from '../../core/labels';
+import { bestStreak, blockMinutes, blockRange, blocksOn, currentAndNext, cycleHabit, habitMark, habitStreak, isBlockDone, progressOn, toggleBlock } from '../../core/routine';
 import { update, useStore } from '../../core/store';
-import { dueEntries, type Entry } from '../../core/tasks';
-import type { ISODate, State } from '../../core/types';
+import { allEntries, dueEntries, isOpen, type Entry } from '../../core/tasks';
+import type { ISODate, RoutineBlock, State } from '../../core/types';
+import { attention, navEntries, subItems } from '../../shell/nav';
 import { Blocks } from '../../ui/Blocks';
-import { Ring } from '../../ui/charts';
-import { Check, cx, Empty, Pill } from '../../ui/kit';
-import { changeStatus, openRef } from '../../ui/overlay';
+import { habitLook, Tile } from '../../ui/icons';
+import { Button, Check, cx, EditableText, Empty, Pill } from '../../ui/kit';
+import { changeStatus, open, openRef } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
-import { clash, gameDay, gamesOn, gameTime, isUpcoming, TEAMS, useGames, type Game } from '../jogos/games';
+import { completeTarget, pauseFocus, sameTarget, startFocus, useFocus, type FocusTarget } from '../foco/focus';
+import { FocusPanel } from '../foco/FocusPanel';
+import { clash, gameDay, gamesOn, gameTime, isUpcoming, useGames, versus, type Game } from '../jogos/games';
+import { BlockRow } from '../rotina/BlockRow';
 import { Due } from '../tarefas/views';
-import { navEntries, subItems } from '../../shell/nav';
 
-const versus = (game: Game) => `${TEAMS[game.team].nome} ${game.home ? 'x' : '@'} ${game.opponent}`;
+const greeting = (hour: number) => (hour < 5 ? 'Boa noite,' : hour < 12 ? 'Bom dia,' : hour < 18 ? 'Boa tarde,' : 'Boa noite,');
 
-/** Régua do dia: os blocos da rotina em escala de tempo, com o marcador da hora atual. */
-function DayRuler({ state, today, minutes, games }: { state: State; today: ISODate; minutes: number; games: Game[] }) {
+/** Barra do dia: cada parte é um bloco, do tamanho da duração, com a hora atual marcada. */
+function DayBar({ state, today, minutes, games }: { state: State; today: ISODate; minutes: number; games: Game[] }) {
   const blocks = blocksOn(state, today).filter((b) => b.hora_fim);
+  const progress = progressOn(state, [today]);
   const first = blocks[0];
-  if (!first) return <Empty>Nenhum bloco na rotina de hoje. Monte a sua semana em Rotina.</Empty>;
-  const start = Math.floor(blockRange(first).start / 60) * 60;
-  const end = Math.max(1440, ...blocks.map((b) => blockRange(b).end));
+  if (!first) return <p className="sub steps">Nenhum bloco hoje. Monte a sua semana em Agenda.</p>;
+  const start = blockRange(first).start;
+  const end = Math.max(...blocks.map((b) => blockRange(b).end));
   const at = (m: number) => `${((m - start) / (end - start)) * 100}%`;
-  const hours = Array.from({ length: Math.floor((end - start) / 120) + 1 }, (_, i) => start + i * 120);
   return (
-    <div className="ruler">
-      <div className="ruler-track">
+    <div className="steps">
+      <p><span>{progress.done} de {progress.total} blocos concluídos</span><b className="mono">{progress.percent}%</b></p>
+      <div className="day-bar">
         {blocks.map((b) => {
-          const range = blockRange(b);
           const done = isBlockDone(state, today, b.id);
           return (
             <button
-              key={b.id} type="button" data-tag={b.tag ?? 'plain'} aria-pressed={done}
-              className={cx('ruler-block', done && 'is-done', minutes >= range.end && 'is-past')}
-              style={{ left: at(range.start), width: `${((range.end - range.start) / (end - start)) * 100}%` }}
-              title={`${b.nome}, ${b.hora_inicio} às ${b.hora_fim}. Clique para ${done ? 'desmarcar' : 'marcar como feito'}.`}
+              key={b.id} type="button" aria-pressed={done} style={{ left: at(blockRange(b).start), width: `${(blockMinutes(b) / (end - start)) * 100}%` }}
+              title={`${b.nome}, ${b.hora_inicio} às ${b.hora_fim}. Clique para ${done ? 'desmarcar' : 'marcar como feito'}.`} aria-label={`${b.nome}, ${b.hora_inicio}`}
               onClick={() => update((s) => toggleBlock(s, today, b.id))}
-            ><span>{b.nome}</span></button>
+            />
           );
         })}
         {games.map((g) => {
           const time = gameTime(g);
-          return time && toMinutes(time) >= start && <span key={g.id} className="ruler-game" style={{ left: at(toMinutes(time)) }} title={`${versus(g)} às ${time}`}><Trophy size={11} /></span>;
+          return time && toMinutes(time) >= start && toMinutes(time) <= end && <span key={g.id} className="day-bar-game" style={{ left: at(toMinutes(time)) }} title={`${versus(g)} às ${time}`}><Trophy size={11} /></span>;
         })}
-        {minutes >= start && minutes <= end && <i className="ruler-now" style={{ left: at(minutes) }} />}
+        {minutes >= start && minutes <= end && <i style={{ left: at(minutes) }} />}
       </div>
-      <div className="ruler-hours" aria-hidden>{hours.map((h) => <span key={h} style={{ left: at(h) }}>{pad((h / 60) % 24)}h</span>)}</div>
     </div>
   );
 }
 
 function Now({ state, today, now, games }: { state: State; today: ISODate; now: Date; games: Game[] }) {
+  const focus = useFocus();
   const minutes = nowMinutes(now);
-  const { current, next } = currentAndNext(blocksOn(state, today), minutes);
-  const headline = current ?? next;
+  const { current, next } = currentAndNext(blocksOn(state, today).filter((b) => !isBlockDone(state, today, b.id)), minutes);
+  const block = current ?? next;
   const clashes = games.map((g) => ({ game: g, block: clash(state, g) })).filter((c) => c.block);
+  const target: FocusTarget | undefined = block && { kind: 'block', id: block.id, date: today };
+  const mine = !!focus && !!target && sameTarget(focus.target, target);
   return (
     <>
-      <div className="now">
-        <p className="now-title">{headline ? headline.nome : 'Dia encerrado'}</p>
-        <p className="sub">
-          {current?.hora_fim && <>até {current.hora_fim}, faltam {formatDuration(blockRange(current).end - minutes)}. </>}
-          {!current && next && <>começa às {next.hora_inicio}, em {formatDuration(toMinutes(next.hora_inicio) - minutes)}. </>}
-          {current && next && <>Depois: <b>{next.nome}</b> às {next.hora_inicio}.</>}
-        </p>
+      <p className="gold-title">{block ? block.nome : 'Dia concluído'}</p>
+      <p className="mono">
+        {!block && 'Nada mais na rotina de hoje'}
+        {current && (current.hora_fim ? `${current.hora_inicio} às ${current.hora_fim} · faltam ${formatDuration(blockRange(current).end - minutes)}` : current.hora_inicio)}
+        {!current && next && `Começa às ${next.hora_inicio} · em ${formatDuration(toMinutes(next.hora_inicio) - minutes)}`}
+      </p>
+      <div className="gold-actions">
+        {target && block?.hora_fim && (mine && focus.deadline
+          ? <Button variant="ink" onClick={pauseFocus}><Pause size={17} />Pausar foco</Button>
+          : <Button variant="ink" onClick={() => startFocus(target)}><Play size={17} />{mine && focus.remaining < focus.minutes * 60 ? 'Retomar foco' : 'Iniciar foco'}</Button>)}
+        {target && <Button onClick={() => completeTarget(target)}><CheckIcon size={17} />Concluir</Button>}
+        {!block && <Button variant="ink" onClick={() => open({ type: 'routineBlock', id: null, day: weekday(today) })}>Novo bloco</Button>}
       </div>
-      <DayRuler state={state} today={today} minutes={minutes} games={games} />
-      {clashes.map(({ game, block }) => (
-        <p key={game.id} className="notice is-alert"><TriangleAlert size={16} /><span><b>{versus(game)}</b> às {gameTime(game)} bate com <b>{block?.nome}</b> ({block?.hora_inicio} às {block?.hora_fim}).</span></p>
+      {clashes.map(({ game, block: hit }) => (
+        <p key={game.id} className="gold-note"><TriangleAlert size={16} /><span><b>{versus(game)}</b> às {gameTime(game)} bate com {hit?.nome} ({hit?.hora_inicio} às {hit?.hora_fim}).</span></p>
       ))}
     </>
   );
+}
+
+/** Resumo do que pede atenção, só com o que não está zerado. */
+function Summary({ state, today }: { state: State; today: ISODate }) {
+  const facts = [
+    { icon: TriangleAlert, count: attention(state, 'trabalho'), text: 'urgentes', one: 'urgente', route: 'trabalho', hue: 'rose' },
+    { icon: Clock, count: dueEntries(state, today).length, text: 'prazos', one: 'prazo', route: 'hoje', hue: 'gold' },
+    { icon: Share2, count: allEntries(state).filter((e) => e.shared && isOpen(e)).length, text: 'compartilhadas', one: 'compartilhada', route: 'quadro', hue: 'blue' },
+    { icon: Flame, count: bestStreak(state), text: 'em sequência', one: 'em sequência', route: 'rotina/habitos', hue: 'violet' },
+  ].filter((f) => f.count > 0);
+  return <div className="summary">{facts.map((f) => <a key={f.route} href={`#${f.route}`} data-hue={f.hue}><f.icon size={15} /><span><b>{f.count}</b> {f.count === 1 ? f.one : f.text}</span></a>)}</div>;
 }
 
 function DueRow({ entry }: { entry: Entry }) {
@@ -86,12 +104,6 @@ function DueRow({ entry }: { entry: Entry }) {
   );
 }
 
-function dayProgress(state: State, date: ISODate): { done: number; total: number; percent: number } {
-  const blocks = blocksOn(state, date);
-  const done = blocks.filter((b) => isBlockDone(state, date, b.id)).length;
-  return { done, total: blocks.length, percent: blocks.length ? Math.round((done / blocks.length) * 100) : 0 };
-}
-
 export function TodayPage() {
   const state = useStore();
   const { games } = useGames();
@@ -100,26 +112,31 @@ export function TodayPage() {
   const todayGames = gamesOn(games, today);
   const nextGames = games.filter((g) => isUpcoming(g, now.getTime()) && gameDay(g) > today).slice(0, 3);
   const due = dueEntries(state, today).sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
-  const progress = dayProgress(state, today);
+  const minutes = nowMinutes(now);
+  const pending = blocksOn(state, today).filter((b) => !isBlockDone(state, today, b.id));
+  const headline = currentAndNext(pending, minutes);
+  const isPast = (b: RoutineBlock) => blockRange(b).end <= minutes;
+  // O que vem primeiro; o que passou sem marcar fica no fim, para não sumir.
+  const upNext = pending.filter((b) => b !== (headline.current ?? headline.next)).sort((a, b) => Number(isPast(a)) - Number(isPast(b)));
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
 
   return (
-    <Page area="hoje" title={formatLong(today).replace(/^./, (c) => c.toUpperCase())}>
+    <Page
+      area="hoje" art="gold" tall eyebrow={formatEyebrow(today)} title={greeting(now.getHours())} aside={<FocusPanel />}
+      hand={<EditableText label="Mudar seu nome" placeholder="seu nome?" value={state.nome} onSave={(nome) => update((s) => { s.nome = nome; })} />}
+      meter={<DayBar state={state} today={today} minutes={minutes} games={todayGames} />}
+      tools={<Summary state={state} today={today} />}
+    >
       {(editing) => (
         <Blocks ctx="hoje" editing={editing} blocks={{
-          agora: { body: <Now state={state} today={today} now={now} games={todayGames} /> },
+          agora: { look: 'gold', body: <Now state={state} today={today} now={now} games={todayGames} /> },
           progresso: {
+            aside: <a className="link" href="#rotina/progresso">Ver mais<ArrowUpRight size={14} /></a>,
             body: (
-              <div className="progress-block">
-                <Ring value={progress.percent} label={`${progress.done} de ${progress.total} blocos feitos`} />
-                <div>
-                  <p><b>{progress.done}</b> de {progress.total} blocos feitos</p>
-                  <div className="week-bars">{week.map((d) => {
-                    const p = dayProgress(state, d);
-                    return <span key={d} title={`${formatDay(d)}: ${p.percent}%`} className={cx(d === today && 'is-today')}><i style={{ height: `${Math.max(p.percent, 4)}%` }} /><small>{WEEKDAYS_SHORT[weekday(d)]?.charAt(0)}</small></span>;
-                  })}</div>
-                </div>
-              </div>
+              <div className="week-bars">{week.map((d) => {
+                const { percent } = progressOn(state, [d]);
+                return <span key={d} title={`${formatDay(d)}: ${percent}%`} className={cx(d === today && 'is-today')}><b className="mono">{percent}</b><i style={{ height: `${Math.max(percent, 3)}%` }} /><small>{WEEKDAYS_SHORT[weekday(d)]}</small></span>;
+              })}</div>
             ),
           },
           prazosHoje: {
@@ -128,13 +145,13 @@ export function TodayPage() {
               : <>{due.slice(0, 6).map((e) => <DueRow key={JSON.stringify(e.ref)} entry={e} />)}{due.length > 6 && <Empty>E mais {due.length - 6}.</Empty>}</>,
           },
           jogosHoje: {
-            aside: <a className="link" href="#jogos">Ver todos<ArrowRight size={13} /></a>,
+            aside: <a className="link" href="#jogos">Ver todos<ArrowUpRight size={14} /></a>,
             body: (
               <>
                 {todayGames.map((g) => (
                   <div key={g.id} className="row">
                     <time className="row-time">{gameTime(g) ?? 'a definir'}</time><span className="row-title">{versus(g)}<small>{g.competition}</small></span>
-                    {g.score ? <b>{g.score.join(' x ')}</b> : clash(state, g) && <Pill tone="red">Conflito</Pill>}
+                    {g.score ? <b>{g.score.join(' x ')}</b> : clash(state, g) && <Pill hue="rose">Conflito</Pill>}
                   </div>
                 ))}
                 {todayGames.length === 0 && <Empty>Nenhum jogo hoje. Próximos:</Empty>}
@@ -145,28 +162,19 @@ export function TodayPage() {
             ),
           },
           timeline: {
-            body: blocksOn(state, today).map((b) => {
-              const range = blockRange(b);
-              const minutes = nowMinutes(now);
-              const done = isBlockDone(state, today, b.id);
-              return (
-                <div key={b.id} className={cx('row', done && 'is-done', minutes >= range.start && minutes < range.end && 'is-now')}>
-                  <time className="row-time">{b.hora_inicio}</time>
-                  <span className="row-title">{b.nome}</span>
-                  {b.tag && b.tag !== 'livre' && TAG_NAMES[b.tag] !== b.nome && <Pill tone={b.tag}>{TAG_NAMES[b.tag]}</Pill>}
-                  <Check checked={done} label={`Marcar ${b.nome}`} onChange={() => update((s) => toggleBlock(s, today, b.id))} />
-                </div>
-              );
-            }),
+            look: 'flush',
+            aside: <a className="link" href="#rotina/agenda">Ver agenda<ArrowUpRight size={16} /></a>,
+            body: upNext.length === 0 ? <Empty>Nada mais na fila de hoje.</Empty>
+              : upNext.map((b) => <BlockRow key={b.id} block={b} day={weekday(today)} date={today} past={isPast(b)} />),
           },
           habitosRapidos: {
-            body: state.habits.length === 0 ? <Empty>Cadastre seus hábitos em Rotina.</Empty> : (
+            body: state.habits.length === 0 ? <Empty>Cadastre seus hábitos na página Hábitos.</Empty> : (
               <div className="habit-tiles">{state.habits.map((h) => {
                 const mark = habitMark(state, today, h.id);
                 const streak = habitStreak(state, h.id, today);
                 return (
                   <button key={h.id} type="button" data-mark={mark} onClick={() => update((s) => cycleHabit(s, today, h.id))} aria-label={`${h.nome}: ${MARK_NAMES[mark]}`}>
-                    <i className="habit-mark" /><span>{h.nome}</span>{streak > 1 && <small>{streak} dias</small>}
+                    <Tile {...habitLook(h.nome)} /><span>{h.nome}</span>{streak > 1 && <small className="mono">{streak}d</small>}
                   </button>
                 );
               })}</div>

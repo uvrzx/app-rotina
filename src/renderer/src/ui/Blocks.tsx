@@ -4,6 +4,7 @@ import { isLabelKey, label, type LabelKey } from '../core/labels';
 import { insertBefore } from '../core/order';
 import { BLOCKS, COLUMNS, MIN_SPAN } from '../core/state';
 import { update, useStore } from '../core/store';
+import { Ornament } from './art';
 import { act } from './overlay';
 import { cx, EditableText, IconButton } from './kit';
 import { useDragSort, withPreview } from './useDragSort';
@@ -14,6 +15,8 @@ export interface BlockDef {
   /** Controle à direita do título. */
   aside?: ReactNode;
   sub?: ReactNode;
+  /** gold = o que importa agora; flush = sem moldura, direto no fundo. */
+  look?: 'gold' | 'flush';
   /** Só para títulos que não moram em uiLabels. */
   title?: { value: string; onSave: (value: string) => void };
 }
@@ -76,7 +79,8 @@ export function Blocks({ ctx, blocks, editing }: { ctx: string; blocks: Record<s
           if (!def) return null;
           const title = def.title ?? { value: label(state, labelKey(id)), onSave: (value: string) => update((s) => { s.uiLabels[labelKey(id)] = value; }) };
           return (
-            <section key={id} className={cx('card block', preview?.id === id && 'is-placeholder')} style={{ '--span': span(id) }} data-drag={id} data-block={id}>
+            <section key={id} className={cx('card block', preview?.id === id && 'is-placeholder')} style={{ '--span': span(id) }} data-drag={id} data-block={id} data-look={def.look}>
+              {def.look === 'gold' && <Ornament />}
               <header className="card-head">
                 {editing && (
                   <button type="button" className="icon-btn block-grip" data-drag-handle aria-label={`Mover ${title.value} (setas do teclado)`} onKeyDown={(e) => onHandleKey(e, id)}>

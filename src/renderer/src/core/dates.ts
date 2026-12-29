@@ -68,6 +68,8 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 export const formatDay = format({ day: '2-digit', month: 'short' });
 export const formatDayYear = format({ day: '2-digit', month: 'short', year: 'numeric' });
 export const formatLong = format({ weekday: 'long', day: 'numeric', month: 'long' });
+/** "seg, 28 de dezembro": linha pequena acima dos títulos. */
+export const formatEyebrow = format({ weekday: 'short', day: 'numeric', month: 'long' });
 export const formatMonth = format({ month: 'long', year: 'numeric' });
 
 export function formatDuration(minutes: number): string {

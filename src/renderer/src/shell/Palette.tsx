@@ -1,4 +1,4 @@
-import { CornerDownLeft, Dumbbell, FileText, Plus, Search, Settings, Wallet, type LucideIcon } from 'lucide-react';
+import { CornerDownLeft, Dumbbell, FileText, Plus, Search, Settings, Timer, Wallet, type LucideIcon } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { go } from '../core/hooks';
 import { update, useStore } from '../core/store';
@@ -16,11 +16,13 @@ const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLo
 function commands(state: State, query: string): Command[] {
   const areas = navEntries(state).flatMap((n): Command[] => [
     { id: n.id, icon: n.icon, label: n.label, run: () => go(n.id) },
-    ...subItems(state, n.id).map((s) => ({ id: s.route, icon: n.icon, label: s.label, hint: n.label, run: () => go(s.route) })),
+    // As páginas do dia aparecem uma vez, em Rotina.
+    ...(n.id === 'hoje' ? [] : subItems(state, n.id).filter((s) => s.route !== 'hoje')).map((s) => ({ id: s.route, icon: n.icon, label: s.label, hint: n.label, run: () => go(s.route) })),
   ]);
   const actions: Command[] = [
     { id: 'transacao', icon: Wallet, label: 'Registrar receita ou despesa', run: () => open({ type: 'transaction', id: null }) },
     { id: 'treino', icon: Dumbbell, label: 'Registrar treino', run: () => open({ type: 'workout' }) },
+    { id: 'foco', icon: Timer, label: 'Modo foco', run: () => go('hoje/foco') },
     { id: 'ajustes', icon: Settings, label: 'Abrir ajustes', run: () => open({ type: 'settings' }) },
   ];
   if (!query) return [...actions, ...areas.filter((a) => !a.hint)];

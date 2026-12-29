@@ -1,5 +1,5 @@
 // Versão web offline. A página vem da rede quando dá; os arquivos em assets/ têm hash no nome e nunca mudam.
-const CACHE = 'rotina-v3';
+const CACHE = 'rotina-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

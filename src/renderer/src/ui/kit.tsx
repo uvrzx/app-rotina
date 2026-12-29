@@ -1,10 +1,11 @@
 import { Check as CheckIcon, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
+import type { Hue } from '../core/types';
 import { closeAfterExit, currentOverlay } from './overlay';
 
 export const cx = (...names: (string | false | null | undefined)[]): string => names.filter(Boolean).join(' ');
 
-export function Button({ variant = 'ghost', className, ...props }: ComponentProps<'button'> & { variant?: 'primary' | 'ghost' | 'quiet' | 'danger' }) {
+export function Button({ variant = 'ghost', className, ...props }: ComponentProps<'button'> & { variant?: 'primary' | 'violet' | 'ink' | 'ghost' | 'quiet' | 'danger' }) {
   return <button type="button" className={cx('btn', `btn-${variant}`, className)} {...props} />;
 }
 
@@ -20,8 +21,8 @@ export function Check({ checked, label, onChange }: { checked: boolean; label: s
   );
 }
 
-export function Pill({ tone = 'plain', children }: { tone?: string; children: ReactNode }) {
-  return <span className="pill" data-tone={tone}>{children}</span>;
+export function Pill({ hue = 'plain', children }: { hue?: Hue; children: ReactNode }) {
+  return <span className="pill" data-hue={hue}>{children}</span>;
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>;
@@ -50,11 +51,12 @@ export function Limited<T>({ items, limit, children }: { items: T[]; limit: numb
 }
 
 /** Texto que vira campo ao clicar no lápis ou com duplo clique. Enter salva, Esc desiste. */
-export function EditableText({ value, onSave, label = 'Renomear' }: { value: string; onSave: (value: string) => void; label?: string }) {
+export function EditableText({ value, onSave, label = 'Renomear', placeholder }: { value: string; onSave: (value: string) => void; label?: string; placeholder?: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   if (draft === null) {
     return (
       <span className="editable">
+        {!value && placeholder && <button type="button" onClick={() => setDraft('')}>{placeholder}</button>}
         <span onDoubleClick={() => setDraft(value)}>{value}</span>
         <IconButton label={`${label}: ${value}`} className="editable-pencil" onClick={() => setDraft(value)}><Pencil size={12} /></IconButton>
       </span>
@@ -80,8 +82,9 @@ export function EditableText({ value, onSave, label = 'Renomear' }: { value: str
 }
 
 /** Botão "+ …" que vira um campo de texto. */
-export function InlineAdd({ label, placeholder, onAdd }: { label: string; placeholder: string; onAdd: (text: string) => void }) {
+export function InlineAdd({ label, placeholder, onAdd, compact }: { label: string; placeholder: string; onAdd: (text: string) => void; compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  if (!open && compact) return <IconButton label={label} onClick={() => setOpen(true)}><Plus size={17} /></IconButton>;
   if (!open) return <Button variant="quiet" className="inline-add" onClick={() => setOpen(true)}><Plus size={14} />{label}</Button>;
   return (
     <input

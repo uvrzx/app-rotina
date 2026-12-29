@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { daysBetween, formatDay, formatDayYear, todayISO, addDays } from '../core/dates';
-import type { ISODate } from '../core/types';
+import type { Hue, ISODate } from '../core/types';
 import { Empty } from './kit';
 
 export const PERIODS: { id: number; label: string }[] = [
@@ -19,8 +19,8 @@ function ticks(min: number, max: number): number[] {
 }
 
 /** Linha no tempo: a distância entre pontos no eixo X corresponde aos dias entre eles. */
-export function LineChart({ points, days, format, formatAxis = format, label }: {
-  points: { x: ISODate; y: number }[]; days: number; label: string;
+export function LineChart({ points, days, hue, format, formatAxis = format, label }: {
+  points: { x: ISODate; y: number }[]; days: number; hue: Hue; label: string;
   format: (value: number) => string; formatAxis?: (value: number) => string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -88,7 +88,7 @@ export function LineChart({ points, days, format, formatAxis = format, label }: 
       </>
     );
   }
-  return <div className="chart" ref={box}>{first ? chart : <Empty>Sem registros neste período.</Empty>}</div>;
+  return <div className="chart" data-hue={hue} ref={box}>{first ? chart : <Empty>Sem registros neste período.</Empty>}</div>;
 }
 
 export function Donut({ parts, center, label }: { parts: { name: string; value: number; color: string }[]; center: string; label: string }) {
@@ -111,20 +111,23 @@ export function Donut({ parts, center, label }: { parts: { name: string; value: 
   );
 }
 
-export function Ring({ value, label }: { value: number; label: string }) {
+export function Meter({ value, hue, label }: { value: number; hue: Hue; label: string }) {
   return (
-    <svg viewBox="0 0 120 120" className="ring" role="img" aria-label={label}>
-      <circle cx="60" cy="60" r="50" className="ring-track" />
-      <circle cx="60" cy="60" r="50" pathLength={100} strokeDasharray={`${value} 100`} className="ring-value" data-empty={value === 0 || undefined} />
-      <text x="60" y="68" textAnchor="middle">{value}%</text>
-    </svg>
+    <div className="meter" data-hue={hue} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)} aria-label={label}>
+      <span style={{ scale: `${Math.min(100, Math.max(0, value)) / 100} 1` }} />
+    </div>
   );
 }
 
-export function Meter({ value, tone, label }: { value: number; tone: string; label: string }) {
+/** Barra em partes, uma por item; com itens demais vira uma barra contínua. */
+export function Steps({ done, total, what }: { done: number; total: number; what: string }) {
+  const percent = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div className="meter" data-tone={tone} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)} aria-label={label}>
-      <span style={{ scale: `${Math.min(100, Math.max(0, value)) / 100} 1` }} />
+    <div className="steps">
+      <p><span>{done} de {total} {what}</span><b className="mono">{percent}%</b></p>
+      {total <= 24
+        ? <div className="steps-bar">{Array.from({ length: total }, (_, i) => <i key={i} data-done={i < done || undefined} />)}</div>
+        : <Meter value={percent} hue="gold" label={`${percent}%`} />}
     </div>
   );
 }

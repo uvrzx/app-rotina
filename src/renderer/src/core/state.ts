@@ -13,19 +13,23 @@ export const COLUMNS = 12;
 export const MIN_SPAN = 3;
 /** Blocos de cada página, na ordem padrão, com a largura inicial (de 12 colunas). */
 export const BLOCKS: Record<string, Record<string, number>> = {
-  hoje: { agora: 12, progresso: 4, prazosHoje: 4, jogosHoje: 4, timeline: 8, habitosRapidos: 4, atalhos: 12 },
-  rotina: { gradeSemanal: 12, habitos: 12 },
+  hoje: { agora: 12, timeline: 12, prazosHoje: 6, jogosHoje: 6, habitosRapidos: 6, progresso: 6, atalhos: 12 },
   'pessoal.diario': { alimentacao: 4, hidratacao: 4, atividade: 4, cuidados: 6, estudos: 6 },
   'pessoal.residencial': { limpeza: 4, lixo: 4, gatos: 4 },
   'financas.overview': {
     saldoTotal: 3, receitasMes: 3, despesasMes: 3, economiaMes: 3,
     evolucaoSaldo: 8, gastosCategoria: 4, historicoTransacoes: 12,
   },
-  'fitness.treinos': { avatarCorpo: 6, volumeSemanal: 6, planoSemana: 6, progressoCarga: 6, historicoTreino: 12, bibliotecaExercicios: 12 },
+  'fitness.treinos': { treinoHoje: 12, avatarCorpo: 6, volumeSemanal: 6, planoSemana: 6, progressoCarga: 6, historicoTreino: 12, bibliotecaExercicios: 12 },
   'fitness.medidas': { evolucaoPeso: 12, historicoMedidas: 12 },
 };
 /** Blocos criados na versão 2: entram no layout de quem já tinha um salvo. */
 const NEW_IN_V2 = ['agora', 'atalhos'];
+/** Ordem padrão da versão 2: quem não mexeu nela recebe a da versão 3. */
+const V2_TODAY = ['agora', 'progresso', 'prazosHoje', 'jogosHoje', 'timeline', 'habitosRapidos', 'atalhos'];
+
+/** Títulos padrão da versão 1 que mudaram depois. */
+const V1_TITLES: Record<string, string> = { cardTimeline: 'Timeline de Hoje', cardProgresso: 'Progresso do Dia', cardGradeSemanal: 'Grade Semanal' };
 
 const AREA_LABELS: Record<(typeof AREAS)[number], string> = {
   hoje: 'Hoje', rotina: 'Rotina', trabalho: 'Trabalho', pessoal: 'Pessoal',
@@ -72,7 +76,8 @@ function defaultRoutine(): RoutineBlock[][] {
 
 export function defaultState(): State {
   return {
-    version: 2,
+    version: 3,
+    nome: '',
     routine: defaultRoutine(),
     habits: [
       { id: 'agua', nome: 'Água antes do celular', porque: 'fisiológico' },
@@ -246,8 +251,13 @@ function readLayout(ctx: string, saved: unknown, savedVersion: number): string[]
   const known = Object.keys(BLOCKS[ctx] ?? {});
   if (!Array.isArray(saved)) return known;
   const kept = [...new Set(strings(saved))].filter((id) => known.includes(id));
-  if (savedVersion >= 2) return kept;
+  if (savedVersion >= 3) return kept;
+  if (savedVersion === 2) {
+    if (ctx === 'fitness.treinos') return ['treinoHoje', ...kept];
+    return ctx === 'hoje' && kept.join() === V2_TODAY.join() ? known : kept;
+  }
   const added = NEW_IN_V2.filter((id) => known.includes(id) && !kept.includes(id));
+  if (ctx === 'fitness.treinos') return ['treinoHoje', ...kept];
   return added.length ? ['agora', ...kept, 'atalhos'] : kept;
 }
 
@@ -283,7 +293,8 @@ export function readState(input: unknown): State {
   const plan = strings(raw['weeklyPlan']);
 
   return {
-    version: 2,
+    version: 3,
+    nome: text(raw['nome']).trim(),
     routine,
     habits: Array.isArray(raw['habits'])
       ? list(raw['habits'], (h) => (text(h['nome']) ? { id: label(h['id'], newId()), nome: text(h['nome']), porque: text(h['porque']) } : null))
@@ -298,7 +309,7 @@ export function readState(input: unknown): State {
     }),
     pessoalLabels: labels(base.pessoalLabels, raw['pessoalLabels']),
     // A versão 1 salvava todos os títulos; só interessa o que foi mesmo renomeado.
-    uiLabels: mapValues(raw['uiLabels'], (v, key) => { const name = text(v).trim(); return name && isLabelKey(key) && name !== DEFAULT_LABELS[key] ? name : null; }),
+    uiLabels: mapValues(raw['uiLabels'], (v, key) => { const name = text(v).trim(); return name && isLabelKey(key) && name !== DEFAULT_LABELS[key] && name !== V1_TITLES[key] ? name : null; }),
     personal: {
       ...(Object.fromEntries([...DAILY_LISTS, 'objetivos', 'wishlist', 'veiculos'].map((key) => [key, items(personal[key])])) as
         Record<(typeof DAILY_LISTS)[number] | 'objetivos' | 'wishlist' | 'veiculos', Item[]>),
