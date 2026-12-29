@@ -1,5 +1,11 @@
 /* Noite e pétala: fundo quase preto, dourado para o que importa agora, violeta para o foco.
    Cada matiz tem a cor de texto (--gold), o preenchimento (--gold-fill) e o véu de fundo, derivado dele. */
+/* A DM Sans não tem algarismos alinhados: horários dançavam na coluna e o cronômetro tremia.
+   Os números (e os dois-pontos) do programa inteiro vêm da Figtree, que tem o mesmo desenho e os alinha. */
+@font-face {
+  font-family: "Rotina Números"; font-weight: 300 900; font-display: block; unicode-range: U+30-3A;
+  src: url("@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2") format("woff2");
+}
 :root {
   color-scheme: dark;
   --bg: #0c0c0f; --surface: #17171c; --raised: #202027; --well: #0d0d10; --line: #2c2c33; --line-strong: #46454f;
@@ -30,7 +36,7 @@
 :root {
   --ease: cubic-bezier(.2, .8, .2, 1);
   --ink: #17130b; /* texto sobre dourado, violeta e azul cheios, nos dois temas */
-  font: 15px/1.45 "DM Sans Variable", system-ui, sans-serif;
+  font: 15px/1.45 "Rotina Números", "DM Sans Variable", system-ui, sans-serif;
   color: var(--text); background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
@@ -50,11 +56,13 @@ h2 { font-size: 19px; font-weight: 600; letter-spacing: -.035em; }
 ::selection { background: var(--gold-fill); color: var(--ink); }
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
-.mono { font: 500 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .04em; }
-.sub { color: var(--sub); font-size: 14px; }
+/* Número que se compara ou muda: horário, contagem, porcentagem. */
+.num { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.sub { color: var(--sub); font-size: 14px; text-wrap: pretty; }
 .spacer { flex: 1; }
 .empty { color: var(--sub); font-size: 14px; padding: 8px 0; }
-.count { font: 500 12px "IBM Plex Mono", monospace; color: var(--sub); }
+.count { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sub); }
 .link { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; font-size: 14px; font-weight: 600; color: var(--gold); &:hover { text-decoration: underline; text-underline-offset: 4px; } }
 .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
@@ -83,6 +91,7 @@ h2 { font-size: 19px; font-weight: 600; letter-spacing: -.035em; }
   &::placeholder { color: var(--faint); }
   &:hover { border-color: var(--line-strong); }
   &:focus { outline: 2px solid var(--blue-fill); outline-offset: 1px; }
+  &:is([type="date"], [type="time"], [type="number"], [inputmode]) { font-variant-numeric: tabular-nums; }
   &:is(textarea) { padding: 11px 13px; resize: vertical; }
   &:is(select) { width: auto; max-width: 100%; }
 }
@@ -134,7 +143,7 @@ h2 { font-size: 19px; font-weight: 600; letter-spacing: -.035em; }
 .card[data-look="gold"] {
   overflow: hidden; isolation: isolate; border: 0; background: linear-gradient(110deg, #ffdc8e, #ffc459); color: #100e0a;
   & .card-head { margin-bottom: 4px; min-height: 0; }
-  & h2 { font: 500 12px/24px "IBM Plex Mono", monospace; letter-spacing: .05em; text-transform: uppercase; }
+  & h2 { font-size: 12.5px; line-height: 24px; letter-spacing: .06em; text-transform: uppercase; }
   & .icon-btn { color: inherit; }
   & .btn-ghost { border-color: rgb(16 14 10 / .35); }
 }
@@ -159,7 +168,7 @@ h2 { font-size: 19px; font-weight: 600; letter-spacing: -.035em; }
 }
 .row-title { flex: 1; min-width: 0; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; transition: color .2s; & small { display: block; font-weight: 400; letter-spacing: 0; line-height: 1.35; } }
 button.row-title:hover, .row-button:hover .row-title { text-decoration: underline; text-underline-offset: 4px; }
-.row .row-time { width: 46px; color: var(--text); font: 500 12px "IBM Plex Mono", monospace; .game & { width: 72px; } }
+.row .row-time { width: 46px; color: var(--text); font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; .game & { width: 74px; } }
 .amount { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; &.is-in { color: var(--blue); } }
 .due { font-size: 13.5px; color: var(--sub); &.is-late { color: var(--rose); font-weight: 600; } }
 .is-late { color: var(--rose); }
@@ -170,7 +179,7 @@ button.row-title:hover, .row-button:hover .row-title { text-decoration: underlin
 /* Linha grande das páginas do dia: horário, ícone, nome e discos. */
 .block-row {
   display: flex; align-items: center; gap: 15px; min-height: 73px; padding: 12px 0; border-bottom: 1px solid var(--line);
-  & > time { width: 42px; }
+  & > time { width: 44px; font-size: 15px; }
   &.is-done .row-title { color: var(--sub); text-decoration: line-through; & small { text-decoration: none; } }
   &.is-past > :is(time, .tile, .row-title) { opacity: .55; }
 }

@@ -45,7 +45,7 @@ export function Page({ area, art, title, eyebrow, hand, sub, meter, tools, tall,
         <header className="hero" data-tall={tall || undefined}>
           <Art hue={art} />
           <div>
-            {eyebrow && <p className="mono">{eyebrow}</p>}
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h1>{title ?? <EditableText value={navLabel(state, area)} onSave={(value) => renameArea(area, value)} />}{hand && <span className="hand">{hand}</span>}</h1>
             {sub && <p className="sub">{sub}</p>}
           </div>

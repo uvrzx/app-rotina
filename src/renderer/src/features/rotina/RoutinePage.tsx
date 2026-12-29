@@ -30,7 +30,7 @@ function Timetable({ now }: { now: Date }) {
   const minutes = nowMinutes(now);
   return (
     <div className="timetable">
-      <div className="timetable-hours mono" style={{ height }}>{hours.map((h) => <span key={h} style={{ top: top(h * 60) }}>{pad(h)}h</span>)}</div>
+      <div className="timetable-hours num" style={{ height }}>{hours.map((h) => <span key={h} style={{ top: top(h * 60) }}>{pad(h)}h</span>)}</div>
       {WEEK_ORDER.map((day) => {
         const isToday = day === now.getDay();
         return (
@@ -164,14 +164,14 @@ function Progress({ today }: { today: ISODate }) {
         const { done, total } = time.get(hue) ?? { done: 0, total: 0 };
         return (
           <div key={hue} className="bar-row">
-            <span>{name}</span><Meter value={total ? (done / total) * 100 : 0} hue={hue} label={name} /><span className="mono">{done ? formatDuration(done) : '0'} / {formatDuration(total)}</span>
+            <span>{name}</span><Meter value={total ? (done / total) * 100 : 0} hue={hue} label={name} /><span className="num">{done ? formatDuration(done) : '0'} / {formatDuration(total)}</span>
           </div>
         );
       })}
       <h2 className="section-title">Projetos</h2>
       {projects.map(({ id, name, tasks }) => {
         const done = tasks.filter((t) => !isOpen(t)).length;
-        return <div key={id} className="bar-row"><span>{name}</span><Meter value={(done / tasks.length) * 100} hue="gold" label={name} /><span className="mono">{done} / {tasks.length}</span></div>;
+        return <div key={id} className="bar-row"><span>{name}</span><Meter value={(done / tasks.length) * 100} hue="gold" label={name} /><span className="num">{done} / {tasks.length}</span></div>;
       })}
       {projects.length === 0 && <Empty>Crie tarefas em Trabalho para ver o andamento de cada quadro aqui.</Empty>}
     </Page>

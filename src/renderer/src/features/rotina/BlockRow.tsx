@@ -18,7 +18,7 @@ export function BlockRow({ block, day, date, past }: { block: RoutineBlock; day:
   const running = !!target && !!focus?.deadline && sameTarget(focus.target, target);
   return (
     <div className={cx('block-row', done && 'is-done', past && !done && 'is-past')}>
-      <time className="mono">{block.hora_inicio}</time>
+      <time className="num">{block.hora_inicio}</time>
       <Tile icon={tagIcon(block.tag)} hue={hueOf(block.tag)} />
       <button type="button" className="row-title" onClick={() => open({ type: 'routineBlock', id: block.id, day })}>
         {block.nome}{block.hora_fim && <small>{formatDuration(blockMinutes(block))}</small>}

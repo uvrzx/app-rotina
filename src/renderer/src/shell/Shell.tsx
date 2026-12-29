@@ -162,7 +162,7 @@ function SubNav({ area, sub }: { area: string; sub: string }) {
               ) : (
                 <div className="tab" aria-current={current ? 'page' : undefined}>
                   <button type="button" data-drag-handle onClick={() => go(item.route)}>
-                    {item.icon && <item.icon size={18} />}{item.label}{!!item.count && <span className="mono">{item.count}</span>}
+                    {item.icon && <item.icon size={18} />}{item.label}{!!item.count && <span className="num">{item.count}</span>}
                   </button>
                   {current && editor && <SubMenu item={item} onRename={() => setRenaming(item.route)} onRemove={editor.canRemove(item) ? () => editor.remove(item) : undefined} />}
                 </div>

@@ -16,7 +16,7 @@ function GameRow({ game }: { game: Game }) {
   const [us = 0, them = 0] = game.score ?? [];
   return (
     <div className="row game">
-      <time className="row-time mono">{gameTime(game) ?? 'a definir'}</time>
+      <time className="row-time num">{gameTime(game) ?? 'a definir'}</time>
       <span className="crest" data-team={game.team}>{team.sigla}</span>
       <span className="row-title">{versus(game)}<small>{game.competition}</small></span>
       {game.score
@@ -51,7 +51,7 @@ export function GamesPage({ sub }: { sub: string }) {
           <Ornament />
           <header className="card-head"><div><h2>Próximo jogo</h2></div></header>
           <p className="gold-title">{versus(next)}</p>
-          <p className="mono">{relativeDay(gameDay(next))}{gameTime(next) && `, ${gameTime(next)}`} · {next.competition}</p>
+          <p className="num">{relativeDay(gameDay(next))}{gameTime(next) && `, ${gameTime(next)}`} · {next.competition}</p>
         </section>
       )}
       <div className="agenda">

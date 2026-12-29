@@ -125,10 +125,10 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ======================================================================
-Fonte Allura (SIL Open Font License 1.1)
+Fonte Figtree (SIL Open Font License 1.1)
 ======================================================================
 
-Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -223,14 +223,14 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ======================================================================
-Fonte IBM Plex Mono (SIL Open Font License 1.1)
+Fonte Allura (SIL Open Font License 1.1)
 ======================================================================
 
-Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-
-This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

@@ -5,7 +5,7 @@ Os dados ficam em um arquivo no seu computador e ele funciona sem internet (só 
 
 ## Instalar
 
-Abra o `Rotina-Setup-3.0.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
+Abra o `Rotina-Setup-3.0.1.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
 "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ## O que tem

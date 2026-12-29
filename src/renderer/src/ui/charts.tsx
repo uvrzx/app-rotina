@@ -124,7 +124,7 @@ export function Steps({ done, total, what }: { done: number; total: number; what
   const percent = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className="steps">
-      <p><span>{done} de {total} {what}</span><b className="mono">{percent}%</b></p>
+      <p><span>{done} de {total} {what}</span><b className="num">{percent}%</b></p>
       {total <= 24
         ? <div className="steps-bar">{Array.from({ length: total }, (_, i) => <i key={i} data-done={i < done || undefined} />)}</div>
         : <Meter value={percent} hue="gold" label={`${percent}%`} />}

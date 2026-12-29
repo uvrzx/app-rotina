@@ -22,7 +22,7 @@
 .tab {
   display: flex; align-items: center; border-radius: 28px; color: var(--sub); transition: background .15s, color .15s;
   & > button:first-child { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 15px; font-size: 14.5px; font-weight: 600; white-space: nowrap; border-radius: inherit; }
-  & .mono { opacity: .8; }
+  & .num { opacity: .8; }
   &:hover { background: var(--hover); color: var(--text); }
   &[aria-current] { color: var(--gold); background: color-mix(in srgb, var(--gold-fill) 10%, transparent); }
   & .sub-more { color: inherit; margin: 0 6px 0 -8px; }
@@ -33,7 +33,7 @@
   & button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--violet-fill); color: var(--ink); }
   & a { display: flex; align-items: center; gap: 9px; padding-left: 7px; font-weight: 600; font-size: 14px; }
   & a span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & b { font-size: 13px; }
+  & b { font-size: 15px; }
 }
 /* Com o painel de foco na tela, a versão mínima seria repetida. */
 @media (min-width: 1081px) { .shell:has(.focus) .focus-chip { display: none; } }
@@ -49,7 +49,7 @@
 }
 .rail-icon {
   position: relative; display: grid; place-items: center; width: 52px; height: 34px; border-radius: 18px; transition: background .15s;
-  & b { position: absolute; top: -4px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--rose-fill); color: var(--ink); font: 500 11px/18px "IBM Plex Mono", monospace; text-align: center; }
+  & b { position: absolute; top: -4px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--rose-fill); color: var(--ink); font-size: 11.5px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; text-align: center; }
 }
 .rail-label { font-size: 12px; font-weight: 500; max-width: 84px; text-align: center; line-height: 1.15; overflow-wrap: break-word; }
 
@@ -68,7 +68,7 @@
   & > div { min-width: 0; max-width: 78%; }
   & h1 { font-size: clamp(34px, 4.6cqi, 46px); font-weight: 600; line-height: 1.02; letter-spacing: -.06em; text-wrap: balance; }
   & .sub { margin-top: 9px; max-width: 56ch; }
-  & > div > .mono { text-transform: uppercase; margin-bottom: 11px; }
+  & > div > .eyebrow { margin-bottom: 11px; }
   & .art { position: absolute; right: calc(1% + var(--shift, 0px)); top: 50%; width: 196px; translate: 0 -50%; z-index: -1; animation: bloom .9s var(--ease), float 9s ease-in-out 1s infinite alternate; }
   /* A moldura de seleção sobre a flor, marca do desenho original. */
   &::after { content: ""; position: absolute; right: calc(1% + var(--shift, 0px) + 28px); top: calc(50% - 49px); width: 66px; height: 68px; border: 1px solid color-mix(in srgb, var(--text) 55%, transparent); z-index: -1; pointer-events: none; }
@@ -119,7 +119,7 @@
 .focus {
   position: sticky; top: 24px; align-self: start; padding: 22px 26px 28px; text-align: center; border-radius: 28px; border: 1px solid var(--glow-line); overflow: hidden;
   background: radial-gradient(ellipse 72% 45% at 50% 32%, var(--glow), transparent), var(--glow-end);
-  & > header { display: flex; align-items: center; justify-content: space-between; & .mono { text-transform: uppercase; } }
+  & > header { display: flex; align-items: center; justify-content: space-between; }
   & h2 { font-size: 23px; overflow-wrap: anywhere; }
   & > .sub { margin-top: 8px; }
 }
@@ -135,8 +135,8 @@
 .dial-track { stroke: var(--tick); opacity: .5; }
 .dial-arc { stroke: var(--violet-fill); stroke-width: 4; }
 .dial-mark { fill: var(--mark); }
-.count-down { font-size: clamp(60px, 7vw, 88px); font-weight: 500; letter-spacing: -.07em; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.focus-note { color: var(--violet); text-transform: uppercase; }
+.count-down { font-size: clamp(60px, 7vw, 88px); font-weight: 500; letter-spacing: -.05em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.focus-note { color: var(--violet); }
 .focus-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; & button { min-height: 32px; padding: 0 11px; border-radius: 18px; color: var(--sub); transition: .15s; &:hover { color: var(--text); background: var(--hover); } &[aria-pressed="true"] { color: var(--violet); background: color-mix(in srgb, var(--violet-fill) 14%, transparent); } } }
 .focus-actions { display: flex; gap: 12px; margin-top: 22px; & .btn { flex: 1; min-height: 54px; font-size: 15px; } & .disc { width: 54px; height: 54px; } }
 

@@ -13,9 +13,9 @@
 }
 .day-bar-game { position: absolute; top: 19px; translate: -50%; color: var(--violet); }
 .meter { flex: 1; height: 8px; border-radius: 10px; background: var(--track); overflow: hidden; & span { display: block; height: 100%; border-radius: inherit; background: var(--hue-fill); transform-origin: left; transition: scale .6s var(--ease), background .3s; } }
-.bar-row { display: flex; align-items: center; gap: 16px; min-height: 58px; border-bottom: 1px solid var(--line); & > span:first-child { width: 104px; overflow-wrap: anywhere; } & .meter { height: 12px; } & .mono { min-width: 104px; text-align: right; } }
+.bar-row { display: flex; align-items: center; gap: 16px; min-height: 58px; border-bottom: 1px solid var(--line); & > span:first-child { width: 104px; overflow-wrap: anywhere; } & .meter { height: 12px; } & .num { min-width: 104px; text-align: right; } }
 
-.week-bars { display: flex; gap: 9px; height: 150px; & span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; min-width: 0; } & i { width: 100%; max-width: 44px; background: var(--track); border-radius: 9px; transition: height .6s var(--ease); } & b { color: var(--sub); font-size: 11px; } & .is-today { & i { background: var(--gold-fill); } & b, & small { color: var(--gold); } } }
+.week-bars { display: flex; gap: 9px; height: 150px; & span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; min-width: 0; } & i { width: 100%; max-width: 44px; background: var(--track); border-radius: 9px; transition: height .6s var(--ease); } & b { color: var(--sub); font-size: 13px; } & .is-today { & i { background: var(--gold-fill); } & b, & small { color: var(--gold); } } }
 
 .habit-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
 .habit-tiles button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px 6px 6px; border-radius: 20px; background: var(--disc); font-weight: 600; text-align: left; transition: background .2s, scale .1s; &:active { scale: .98; } &:hover { background: var(--hover); } & > span:not(.tile) { flex: 1; } & .tile { width: 40px; height: 40px; } &[data-mark="done"] { background: color-mix(in srgb, var(--gold-fill) 13%, transparent); color: var(--gold); & .tile { background: var(--gold-fill); color: var(--ink); } & small { color: inherit; } } &[data-mark="skip"] { color: var(--faint); & > span:not(.tile) { text-decoration: line-through; } & .tile { opacity: .45; } } }
@@ -75,7 +75,7 @@
 .calendar-weekday { text-align: center; font-size: 13.5px; color: var(--sub); padding-bottom: 2px; }
 .calendar-day {
   min-height: 98px; padding: 7px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden;
-  & header { display: flex; justify-content: space-between; align-items: center; height: 24px; margin-bottom: 4px; & time { font: 500 12.5px "IBM Plex Mono", monospace; padding-left: 4px; } & .icon-btn { width: 24px; height: 24px; opacity: 0; } }
+  & header { display: flex; justify-content: space-between; align-items: center; height: 24px; margin-bottom: 4px; & time { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; padding-left: 4px; } & .icon-btn { width: 24px; height: 24px; opacity: 0; } }
   &:hover .icon-btn, & .icon-btn:focus-visible { opacity: 1; }
   &.is-outside { background: none; border-color: transparent; color: var(--faint); }
   &.is-today time { background: var(--gold-fill); color: var(--ink); border-radius: 99px; padding: 2px 8px; }
@@ -85,13 +85,13 @@
 .gantt-grid { display: grid; grid-template-columns: 190px minmax(620px, 1fr); }
 .gantt-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; border-top: 1px solid var(--line); min-height: 46px; & .row-title { padding-right: 12px; } }
 .gantt-days, .gantt-track { display: grid; grid-template-columns: repeat(var(--days), 1fr); align-items: center; }
-.gantt-days time { text-align: center; font: 500 11.5px "IBM Plex Mono", monospace; color: var(--sub); padding: 5px 0; border-radius: 9px; &.is-weekend { color: var(--faint); } &.is-today { background: var(--gold-fill); color: var(--ink); } }
+.gantt-days time { text-align: center; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sub); padding: 4px 0; border-radius: 9px; &.is-weekend { color: var(--faint); } &.is-today { background: var(--gold-fill); color: var(--ink); } }
 .gantt-bar { height: 20px; min-width: 14px; border-radius: 9px; background: var(--hue-fill); transition: filter .15s; &:hover { filter: brightness(1.12); } &.is-done { opacity: .4; } }
 
 /* ---------- gráficos ---------- */
 .chart { position: relative; flex: 1; margin-top: 10px; &:not(:has(.empty)) { min-height: 200px; } & svg { position: absolute; inset: 0; overflow: visible; touch-action: pan-y; } }
 .chart-grid { stroke: var(--line); }
-.chart-text { font: 500 11px "IBM Plex Mono", monospace; fill: var(--sub); }
+.chart-text { font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; fill: var(--sub); }
 .chart-area { fill: var(--hue-fill); opacity: .1; }
 .chart-line { fill: none; stroke: var(--hue-fill); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: draw .7s var(--ease); }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -122,7 +122,7 @@
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 16px; font-size: 13.5px; color: var(--sub); & span { display: flex; align-items: center; gap: 7px; } & i { width: 11px; height: 11px; border-radius: 50%; background: var(--level); } }
 .muscle-info { margin-top: 16px; display: grid; gap: 10px; justify-items: center; text-align: center; & .pills { justify-content: center; } }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 99px; background: var(--disc); font-size: 13.5px; font-weight: 600; transition: background .15s; &:hover { background: var(--hover); } }
-.volume-row { display: grid; grid-template-columns: 146px 1fr 34px; align-items: center; gap: 12px; min-height: 34px; padding: 0 10px; margin-inline: -10px; width: calc(100% + 20px); border-radius: 12px; transition: background .15s; &:hover, &[aria-pressed="true"] { background: var(--hover); } & b { text-align: right; font: 500 13px "IBM Plex Mono", monospace; } & .is-warn { color: var(--gold); } }
+.volume-row { display: grid; grid-template-columns: 146px 1fr 34px; align-items: center; gap: 12px; min-height: 34px; padding: 0 10px; margin-inline: -10px; width: calc(100% + 20px); border-radius: 12px; transition: background .15s; &:hover, &[aria-pressed="true"] { background: var(--hover); } & b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; } & .is-warn { color: var(--gold); } }
 .plan-row { & > b { width: 78px; font-weight: 600; } & .editable { flex: 1; } & .editable-input { flex: 1; } }
 .library { margin-top: 12px; }
 .exercise { border-top: 1px solid var(--line); &:first-child { border-top: 0; } & summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 58px; padding: 9px 0; cursor: pointer; list-style: none; &::-webkit-details-marker { display: none; } &:hover .row-title { text-decoration: underline; text-underline-offset: 4px; } } & > p { color: var(--sub); max-width: 70ch; margin-bottom: 11px; } & .btn { margin: 0 0 16px; } }
@@ -131,7 +131,7 @@
 
 /* ---------- jogos ---------- */
 .agenda { display: grid; gap: 14px; margin: 16px 0; & .card { padding: 16px 22px; } & header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; } & h2 { font-size: 16px; &::first-letter { text-transform: uppercase; } } }
-.crest { display: grid; place-items: center; width: 46px; height: 32px; border-radius: 11px; font: 500 12px "IBM Plex Mono", monospace; color: #fff; background: #333; &[data-team="lakers"] { background: #552583; } &[data-team="bengals"] { background: #c2410c; } &[data-team="santos"] { background: #111; box-shadow: 0 0 0 1px var(--line-strong); } &[data-team="man-utd"] { background: #b5121b; } &[data-team="dodgers"] { background: #005a9c; } }
+.crest { display: grid; place-items: center; width: 46px; height: 32px; border-radius: 11px; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: #fff; background: #333; &[data-team="lakers"] { background: #552583; } &[data-team="bengals"] { background: #c2410c; } &[data-team="santos"] { background: #111; box-shadow: 0 0 0 1px var(--line-strong); } &[data-team="man-utd"] { background: #b5121b; } &[data-team="dodgers"] { background: #005a9c; } }
 .result { min-width: 66px; text-align: right; &.is-win { color: var(--blue); } &.is-loss { color: var(--rose); } }
 .is-spinning { animation: spin .9s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }

@@ -37,10 +37,10 @@ function Session({ target }: { target: FocusTarget }) {
       <Dial percent={100 * (1 - seconds / (minutes * 60))} running={running} />
       <h2>{info.name}</h2>
       <p className="count-down" role="timer" aria-label={`Faltam ${Math.ceil(seconds / 60)} minutos`}>{clock(seconds)}</p>
-      {started ? <span className="mono focus-note">{minutes} min de foco</span> : (
+      {started ? <span className="eyebrow focus-note">{minutes} min de foco</span> : (
         <div className="focus-choices" role="group" aria-label="Duração do foco">
           {[...new Set([...CHOICES, info.minutes])].sort((a, b) => a - b).map((m) => (
-            <button key={m} type="button" className="mono" aria-pressed={m === minutes} onClick={() => prepareFocus(target, m)}>{m} min</button>
+            <button key={m} type="button" className="num" aria-pressed={m === minutes} onClick={() => prepareFocus(target, m)}>{m} min</button>
           ))}
         </div>
       )}
@@ -64,7 +64,7 @@ export function FocusPanel() {
     <aside className="focus" aria-label="Modo foco">
       <header>
         <a className="icon-btn disc focus-back" href="#hoje" aria-label="Voltar"><ChevronLeft size={18} /></a>
-        <span className="mono">Modo foco</span>
+        <span className="eyebrow">Modo foco</span>
         <IconButton label="Zerar cronômetro" className="disc" disabled={!session} onClick={() => { if (session) prepareFocus(session.target, session.minutes); }}><RotateCcw size={17} /></IconButton>
       </header>
       {target ? <Session target={target} /> : (
@@ -86,7 +86,7 @@ export function FocusChip() {
       <button type="button" aria-label={session.deadline ? 'Pausar foco' : 'Retomar foco'} onClick={() => (session.deadline ? pauseFocus() : startFocus(session.target))}>
         {session.deadline ? <Pause size={14} /> : <Play size={14} />}
       </button>
-      <a href="#hoje/foco" title={info.name}><b className="mono">{clock(left)}</b><span>{info.name}</span></a>
+      <a href="#hoje/foco" title={info.name}><b className="num">{clock(left)}</b><span>{info.name}</span></a>
     </div>
   );
 }

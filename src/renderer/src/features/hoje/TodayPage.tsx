@@ -31,7 +31,7 @@ function DayBar({ state, today, minutes, games }: { state: State; today: ISODate
   const at = (m: number) => `${((m - start) / (end - start)) * 100}%`;
   return (
     <div className="steps">
-      <p><span>{progress.done} de {progress.total} blocos concluídos</span><b className="mono">{progress.percent}%</b></p>
+      <p><span>{progress.done} de {progress.total} blocos concluídos</span><b className="num">{progress.percent}%</b></p>
       <div className="day-bar">
         {blocks.map((b) => {
           const done = isBlockDone(state, today, b.id);
@@ -64,7 +64,7 @@ function Now({ state, today, now, games }: { state: State; today: ISODate; now: 
   return (
     <>
       <p className="gold-title">{block ? block.nome : 'Dia concluído'}</p>
-      <p className="mono">
+      <p className="num">
         {!block && 'Nada mais na rotina de hoje'}
         {current && (current.hora_fim ? `${current.hora_inicio} às ${current.hora_fim} · faltam ${formatDuration(blockRange(current).end - minutes)}` : current.hora_inicio)}
         {!current && next && `Começa às ${next.hora_inicio} · em ${formatDuration(toMinutes(next.hora_inicio) - minutes)}`}
@@ -135,7 +135,7 @@ export function TodayPage() {
             body: (
               <div className="week-bars">{week.map((d) => {
                 const { percent } = progressOn(state, [d]);
-                return <span key={d} title={`${formatDay(d)}: ${percent}%`} className={cx(d === today && 'is-today')}><b className="mono">{percent}</b><i style={{ height: `${Math.max(percent, 3)}%` }} /><small>{WEEKDAYS_SHORT[weekday(d)]}</small></span>;
+                return <span key={d} title={`${formatDay(d)}: ${percent}%`} className={cx(d === today && 'is-today')}><b className="num">{percent}</b><i style={{ height: `${Math.max(percent, 3)}%` }} /><small>{WEEKDAYS_SHORT[weekday(d)]}</small></span>;
               })}</div>
             ),
           },
@@ -174,7 +174,7 @@ export function TodayPage() {
                 const streak = habitStreak(state, h.id, today);
                 return (
                   <button key={h.id} type="button" data-mark={mark} onClick={() => update((s) => cycleHabit(s, today, h.id))} aria-label={`${h.nome}: ${MARK_NAMES[mark]}`}>
-                    <Tile {...habitLook(h.nome)} /><span>{h.nome}</span>{streak > 1 && <small className="mono">{streak}d</small>}
+                    <Tile {...habitLook(h.nome)} /><span>{h.nome}</span>{streak > 1 && <small className="num">{streak}d</small>}
                   </button>
                 );
               })}</div>

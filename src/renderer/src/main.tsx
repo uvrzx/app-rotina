@@ -1,6 +1,5 @@
 import '@fontsource-variable/dm-sans';
 import '@fontsource/allura/latin-400.css';
-import '@fontsource/ibm-plex-mono/latin-500.css';
 import './styles/base.css';
 import './styles/shell.css';
 import './styles/features.css';
