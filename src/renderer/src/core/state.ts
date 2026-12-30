@@ -264,6 +264,11 @@ function readLayout(ctx: string, saved: unknown, savedVersion: number): string[]
   return added.length ? ['agora', ...kept, 'atalhos'] : kept;
 }
 
+export class NewerVersionError extends Error {}
+
+/** Versão dos dados salvos. A primeira não gravava número. */
+export const versionOf = (saved: unknown): number => finite((saved as { version?: unknown } | null)?.version) ?? 1;
+
 /** Converte qualquer versão salva (ou um backup importado) no formato atual. Lança se não for do Rotina. */
 export function readState(input: unknown): State {
   const raw = dict(input);
@@ -271,8 +276,8 @@ export function readState(input: unknown): State {
     throw new TypeError('Este arquivo não é um backup do Rotina.');
   }
   const base = defaultState();
-  const savedVersion = finite(raw['version']) ?? 1;
-  if (savedVersion > base.version) throw new Error('Estes dados são de uma versão mais nova do Rotina. Atualize o programa.');
+  const savedVersion = versionOf(raw);
+  if (savedVersion > base.version) throw new NewerVersionError('Estes dados são de uma versão mais nova do Rotina. Atualize o programa.');
   const personal = dict(raw['personal']);
   const finance = dict(raw['finance']);
   const fitness = dict(raw['fitness']);

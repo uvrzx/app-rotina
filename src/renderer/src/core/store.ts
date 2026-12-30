@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Bridge } from '../../../shared/bridge';
 import { todayISO } from './dates';
-import { defaultState, readState } from './state';
+import { defaultState, NewerVersionError, readState, versionOf } from './state';
 import type { State } from './types';
 
 declare global {
@@ -78,14 +78,26 @@ export async function loadStore(reportSaveError: (error: unknown) => void): Prom
     emit();
   });
   if (!saved) return null;
+  let version: number;
   try {
     const parsed: unknown = JSON.parse(saved);
+    version = versionOf(parsed);
     state = readState(parsed);
-    if ((parsed as { version?: unknown }).version !== 2) localStorage.setItem(`${WEB_KEY}_antes_da_v2`, saved);
-    return null;
-  } catch {
+  } catch (error) {
+    // Começar do zero faria a primeira edição gravar por cima dos dados mais novos.
+    if (error instanceof NewerVersionError) throw error;
     localStorage.setItem(`${WEB_KEY}_ilegivel_${Date.now()}`, saved);
     return 'Os dados salvos não puderam ser lidos. Uma cópia foi guardada neste navegador e o app recomeçou do zero.';
+  }
+
+  // Uma cópia por migração, sem substituir a que já existe: ela é o caminho de volta para a versão anterior.
+  const copyKey = `${WEB_KEY}_antes_da_v${state.version}`;
+  if (version >= state.version || localStorage.getItem(copyKey) !== null) return null;
+  try {
+    localStorage.setItem(copyKey, saved);
+    return null;
+  } catch {
+    return 'Não houve espaço neste navegador para guardar uma cópia dos dados antigos. Exporte seus dados em Ajustes.';
   }
 }
 
