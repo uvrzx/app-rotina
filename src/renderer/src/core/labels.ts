@@ -59,3 +59,6 @@ const TAG_HUES: Record<Tag, Hue> = {
 };
 /** Tempo livre não conta como categoria; bloco sem tipo é bem-estar. */
 export const hueOf = (tag: Tag | null): Hue => (tag ? TAG_HUES[tag] : 'rose');
+
+/** Texto sem acentos nem maiúsculas, para buscas. */
+export const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

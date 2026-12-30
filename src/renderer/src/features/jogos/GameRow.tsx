@@ -6,7 +6,6 @@ import { IconButton, Input } from '../../ui/kit';
 import { Crest, TeamCrest } from './Crest';
 import { channelsFor, clash, gameDay, gameTime, type Game } from './games';
 import { outcome } from './league';
-import { teamName } from './teams';
 
 /** Quem costuma transmitir. Editável por competição, porque os direitos mudam a cada temporada. */
 export function Channels({ game, editable }: { game: Game; editable?: boolean }) {
@@ -27,11 +26,12 @@ export function Channels({ game, editable }: { game: Game; editable?: boolean })
       />
     );
   }
+  if (!list.length && !editable) return null;
   return (
     <span className="channels">
       <Tv size={15} aria-label="Costuma passar em" />
       {list.map((c) => <span key={c}>{c}</span>)}
-      {list.length === 0 && 'canal não informado'}
+      {list.length === 0 && 'Não achei quem transmite. Se souber, anote aqui.'}
       {editable && <IconButton label={`Mudar os canais de ${game.competition}`} onClick={() => setEditing(true)}><Pencil size={13} /></IconButton>}
     </span>
   );
@@ -46,14 +46,15 @@ export const OutcomeBadge = ({ game, score }: { game: Game; score: [number, numb
 /** Uma partida em linha. Na lista geral mostra também qual é o seu time. */
 export function GameRow({ game, showTeam }: { game: Game; showTeam?: boolean }) {
   const state = useStore();
+  const team = showTeam ? state.times.find((t) => t.id === game.team) : undefined;
   const block = game.score ? undefined : clash(state, game);
   const day = parseISO(gameDay(game));
   return (
     <div className="game-row">
       <time dateTime={gameDay(game)}><b>{day.getDate()}</b><small>{formatDay(gameDay(game)).split(' de ')[1]}<br />{WEEKDAYS_SHORT[day.getDay()]}</small></time>
-      <span className="game-crests">{showTeam && <TeamCrest id={game.team} size={36} />}<Crest path={game.crest} name={game.opponent} size={36} /></span>
+      <span className="game-crests">{team && <TeamCrest team={team} size={36} />}<Crest path={game.crest} name={game.opponent} size={36} /></span>
       <div className="row-title">
-        {showTeam && `${teamName(game.team)} `}<span className="versus">{game.home ? 'x' : showTeam ? 'x' : 'em casa de'}</span> {game.opponent}
+        {team && `${team.nome} `}<span className="versus">{game.home ? 'x' : team ? 'x' : 'em casa de'}</span> {game.opponent}
         <small>{game.competition}{game.venue && ` · ${game.venue}`}</small>
         {block && <span className="game-clash" title={`${block.hora_inicio} às ${block.hora_fim}`}><TriangleAlert size={14} />Bate com {block.nome}</span>}
       </div>

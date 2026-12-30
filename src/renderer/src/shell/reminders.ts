@@ -20,7 +20,7 @@ function readSent(): string[] {
 
 interface Reminder { key: string; title: string; body: string }
 
-export function dueReminders(state: State, now: Date, sent: string[] = [], games = getGames()): Reminder[] {
+export function dueReminders(state: State, now: Date, sent: string[] = [], games = getGames(state)): Reminder[] {
   const today = toISO(now);
   const minutes = nowMinutes(now);
   const found: Reminder[] = [];
@@ -44,7 +44,7 @@ export function dueReminders(state: State, now: Date, sent: string[] = [], games
     const wait = Date.parse(game.start) - now.getTime();
     const time = wait > 0 && wait <= state.notif.leadMinutes * 60_000 && gameTime(game);
     if (time) {
-      found.push({ key: `${today} jogo ${game.id}`, title: 'Jogo em breve', body: [`${versus(game)} às ${time}`, channelsFor(state, game).slice(0, 3).join(', ')].filter(Boolean).join(' · ') });
+      found.push({ key: `${today} jogo ${game.id}`, title: 'Jogo em breve', body: [`${versus(state, game)} às ${time}`, channelsFor(state, game).slice(0, 3).join(', ')].filter(Boolean).join(' · ') });
     }
   }
   return found.filter((r) => !sent.includes(r.key));

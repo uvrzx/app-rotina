@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { useOverlay, type Overlay } from '../ui/overlay';
 import { MeasuresDialog, WorkoutDialog } from '../features/fitness/dialogs';
 import { TransactionDialog } from '../features/financas/TransactionDialog';
+import { TeamDialog, TeamsDialog } from '../features/jogos/TeamsDialog';
 import { RoutineBlockDialog } from '../features/rotina/RoutineBlockDialog';
 import { EditItemDialog, EditTaskDialog, NewTaskDialog } from '../features/tarefas/dialogs';
 import { Palette } from './Palette';
@@ -20,6 +21,8 @@ function dialogFor(overlay: Overlay) {
     case 'palette': return <Palette />;
     case 'settings': return <SettingsDialog />;
     case 'tabs': return <TabsDialog />;
+    case 'teams': return <TeamsDialog />;
+    case 'team': return <TeamDialog id={overlay.id} />;
   }
 }
 

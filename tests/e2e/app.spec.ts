@@ -302,6 +302,76 @@ test('esportes: roda a vitrine, abre o time com tabela e números e guarda o can
   await expect(page.locator('.team-grid')).toContainText('Não deu para buscar a tabela');
 });
 
+test('times: procura, adiciona, edita, reordena, remove com desfazer e lembra depois de fechar', async () => {
+  const espn = JSON.parse(readFileSync(join(import.meta.dirname, '../fixtures/espn.json'), 'utf8')) as Record<string, unknown>;
+  let page = await launch();
+  await app?.context().route('https://site.api.espn.com/**', (route) => {
+    const url = route.request().url();
+    const body = url.includes('/bra.1/teams?') ? espn['brTeams'] : url.includes('/nba/teams?') ? espn['nbaTeams'] : null;
+    return body ? route.fulfill({ json: body }) : route.abort();
+  });
+  await go(page, 'jogos');
+  const pills = () => page.locator('.subnav li');
+  await expect(pills()).toHaveCount(6);
+
+  await page.getByRole('button', { name: 'Adicionar time' }).click();
+  const dialog = () => page.getByRole('dialog');
+  // O Lakers de fábrica aparece marcado, mesmo vindo da lista da ESPN com outro identificador.
+  await dialog().getByLabel('Nome do time').fill('lakers');
+  await expect(dialog().getByRole('button', { name: /Los Angeles Lakers/ })).toHaveAttribute('aria-pressed', 'true');
+  await dialog().getByLabel('Nome do time').fill('gremio');
+  await expect(dialog().locator('.team-option')).toHaveCount(1);
+  await dialog().getByRole('button', { name: /Grêmio/ }).click();
+  await expect(dialog().getByText('6 times na sua vitrine')).toBeVisible();
+  await dialog().getByLabel('Nome do time').fill('xyz');
+  await expect(dialog()).toContainText('Nenhum time com esse nome');
+  await dialog().getByRole('button', { name: 'Pronto' }).click();
+  await expect(dialog()).toHaveCount(0);
+
+  const front = page.locator('.team-card[data-offset="0"]');
+  await expect(front).toHaveAttribute('aria-label', 'Abrir Grêmio');
+  await front.click();
+  await page.getByRole('button', { name: 'Editar Grêmio' }).click();
+  await dialog().getByLabel('Nome', { exact: true }).fill('Imortal');
+  await dialog().getByLabel('Cor do palco').fill('#ffffff');
+  await dialog().getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.locator('.team-hero h1')).toContainText('Imortal');
+  await expect(dialog()).toHaveCount(0);
+
+  // Leva o time novo para o começo; "Times" fica sempre na frente.
+  const from = await pills().last().boundingBox();
+  const to = await pills().nth(1).boundingBox();
+  if (!from || !to) throw new Error('pílulas fora da tela');
+  await page.mouse.move(from.x + 20, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 8, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+  await expect(pills().nth(0)).toContainText('Times');
+  await expect(pills().nth(1)).toContainText('Imortal');
+
+  await page.getByRole('button', { name: 'Editar Imortal' }).click();
+  await dialog().getByRole('button', { name: 'Remover' }).click();
+  await expect(pills()).toHaveCount(6);
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(pills()).toHaveCount(7);
+
+  await quit();
+  page = await launch();
+  await app?.context().route('https://site.api.espn.com/**', (route) => route.abort());
+  await go(page, 'jogos');
+  await expect(pills().nth(1)).toContainText('Imortal');
+  // Sem nenhum time, a vitrine convida a escolher.
+  for (let left = 6; left > 0; left--) {
+    await pills().nth(1).getByRole('button').first().click();
+    await page.getByRole('button', { name: /^Editar / }).click();
+    await dialog().getByRole('button', { name: 'Remover' }).click();
+    await expect(pills()).toHaveCount(left);
+    await expect(dialog()).toHaveCount(0);
+  }
+  await expect(page.locator('.stage-empty')).toContainText('Quais times você acompanha?');
+});
+
 test('a tela pode se recarregar, mas não sair do programa', async () => {
   const page = await launch();
   await page.evaluate(() => { document.title = 'antes'; location.reload(); });

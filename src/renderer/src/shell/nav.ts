@@ -7,7 +7,6 @@ import { allEntries, countOpen, dueEntries, itemLists, navLabel } from '../core/
 import type { Overlay } from '../ui/overlay';
 import { PERSONAL_SECTIONS, type AreaId, type State } from '../core/types';
 import { gamesOn, getGames } from '../features/jogos/games';
-import { TEAM_IDS, TEAMS } from '../features/jogos/teams';
 
 const ICONS: Record<AreaId, LucideIcon> = {
   hoje: House, rotina: CalendarDays, trabalho: Briefcase, pessoal: Heart,
@@ -26,7 +25,7 @@ export function navEntries(state: State): NavItem[] {
 /** Só o que pede atenção agora; contagens completas ficam no painel. */
 export function attention(state: State, id: string): number {
   if (id === 'hoje') return dueEntries(state).length;
-  if (id === 'jogos') return gamesOn(getGames(), todayISO()).length;
+  if (id === 'jogos') return gamesOn(getGames(state), todayISO()).length;
   const entries = id === 'financas' ? dueEntries(state) : allEntries(state).filter((e) => e.tier === 'urgente');
   return entries.filter((e) => e.route.startsWith(`${id}/`)).length;
 }
@@ -66,7 +65,7 @@ export function subItems(state: State, area: string): SubItem[] {
     case 'fitness':
       return [{ route: 'fitness/treinos', label: 'Treinos' }, { route: 'fitness/medidas', label: 'Medidas' }];
     case 'jogos':
-      return [{ route: 'jogos/todos', label: 'Times' }, ...TEAM_IDS.map((id) => ({ route: `jogos/${id}`, label: TEAMS[id].apelido }))];
+      return [{ route: 'jogos/todos', label: 'Times' }, ...state.times.map((t) => ({ route: `jogos/${t.id}`, label: t.apelido }))];
     default:
       return [];
   }
@@ -81,6 +80,7 @@ export function primaryAction(state: State, area: string, sub: string): { label:
   if (area === 'trabalho' && board) return { label: 'Nova tarefa', overlay: { type: 'newTask', at: { kind: 'work', board: board.id } } };
   if (area === 'financas') return { label: 'Nova transação', overlay: { type: 'transaction', id: null } };
   if (area === 'fitness') return sub === 'medidas' ? { label: 'Registrar medidas', overlay: { type: 'measures' } } : { label: 'Registrar treino', overlay: { type: 'workout' } };
-  if (area === 'pessoal' || area === 'jogos' || area === 'quadro') return { label: 'Criar', overlay: { type: 'palette' } };
+  if (area === 'jogos') return { label: 'Adicionar time', overlay: { type: 'teams' } };
+  if (area === 'pessoal' || area === 'quadro') return { label: 'Criar', overlay: { type: 'palette' } };
   return { label: 'Novo bloco', overlay: { type: 'routineBlock', id: null, day: new Date().getDay() } };
 }

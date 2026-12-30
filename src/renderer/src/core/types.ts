@@ -69,6 +69,24 @@ export interface CustomList { id: string; nome: string; tasks: Task[] }
 export interface CustomTab { id: string; label: string; order: number; lists: CustomList[] }
 export interface NavEntry { id: AreaId; label: string; visible: boolean; order: number }
 
+export interface Team {
+  id: string;
+  nome: string;
+  apelido: string;
+  /** Linha pequena acima do apelido nas telas grandes: cidade ou apelido da torcida. */
+  pre: string;
+  sigla: string;
+  espnId: string;
+  /** Endereço do calendário na ESPN, como "basketball/nba"; no futebol, "soccer/all" traz todas as competições. */
+  path: string;
+  /** Competição principal, a da tabela e das estatísticas. */
+  liga: string;
+  /** Escudo no servidor da ESPN, como "nba/500/lal". */
+  logo: string | null;
+  color: string;
+  accent: string;
+}
+
 export const AREAS = ['hoje', 'rotina', 'trabalho', 'pessoal', 'financas', 'fitness', 'jogos', 'quadro'] as const;
 export type AreaId = (typeof AREAS)[number];
 
@@ -78,7 +96,7 @@ export const PERSONAL_SECTIONS = ['diario', 'objetivos', 'wishlist', 'residencia
 export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
 
 export interface State {
-  version: 4;
+  version: 5;
   /** Como a pessoa quer ser chamada; vazio até ela dizer. */
   nome: string;
   /** Blocos por dia da semana, 0 = domingo. */
@@ -110,6 +128,8 @@ export interface State {
   /** Largura de cada bloco em colunas de uma grade de 12. */
   blockSizes: Record<string, Record<string, number>>;
   notif: { enabled: boolean; leadMinutes: number };
+  /** Times acompanhados, na ordem da vitrine. */
+  times: Team[];
   /** Canais que a pessoa definiu para uma competição, separados por vírgula. */
   canais: Record<string, string>;
 }

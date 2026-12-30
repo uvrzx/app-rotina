@@ -2,9 +2,13 @@ import { expect, it } from 'vitest';
 import { defaultState, readState } from '../../src/renderer/src/core/state';
 import { channelsFor, type Game } from '../../src/renderer/src/features/jogos/games';
 import { cell, compare, groupOf, parseFacts, parseTable, recentForm, recordOf, rowOf, soccerFacts, splitRecord } from '../../src/renderer/src/features/jogos/league';
-import { COMPETITIONS, TEAMS } from '../../src/renderer/src/features/jogos/teams';
+import { searchTeams, parseTeams, sameTeam } from '../../src/renderer/src/features/jogos/catalog';
+import { COMPETITIONS, LEAGUES, tablesOf } from '../../src/renderer/src/features/jogos/teams';
+import { DEFAULT_TEAMS, luminance, pickColors, readTeam, teamStyle } from '../../src/renderer/src/core/teams';
 import espn from '../fixtures/espn.json';
 
+const team = (id: string) => DEFAULT_TEAMS.find((t) => t.id === id)!;
+const bruins = { ...team('lakers'), id: 'nhl-1', path: 'hockey/nhl', liga: 'nhl', espnId: '1' };
 const nba = parseTable(espn.nba);
 const eng = parseTable(espn.eng);
 const game = (id: number, patch: Partial<Game>): Game => ({
@@ -14,27 +18,27 @@ const game = (id: number, patch: Partial<Game>): Game => ({
 
 it('lê a tabela, ordena pela posição e acha o grupo do time', () => {
   expect(nba.season).toBe('2026/27');
-  expect(groupOf(nba, 'lakers')?.name).toBe('Conferência Oeste');
-  expect(groupOf(nba, 'lakers')?.rows.map((r) => r.rank)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
-  const lakers = rowOf(nba, 'lakers');
+  expect(groupOf(nba, team('lakers'))?.name).toBe('Conferência Oeste');
+  expect(groupOf(nba, team('lakers'))?.rows.map((r) => r.rank)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+  const lakers = rowOf(nba, team('lakers'));
   expect(lakers).toMatchObject({ name: 'Lakers', rank: 2, crest: 'nba/500/lal' });
   expect(lakers && [recordOf(lakers), cell(lakers, 'winpercent')]).toEqual(['25V 8D', '75,8']);
-  expect([splitRecord('15-2'), splitRecord('6-1-0'), splitRecord('6-1-1')]).toEqual(['15V 2D', '6V 1D', '6V 1E 1D']);
-  const united = rowOf(eng, 'man-utd');
+  expect([splitRecord('15-2', team('lakers')), splitRecord('6-1-0', team('bengals')), splitRecord('6-1-1', team('bengals')), splitRecord('15-2-2', bruins)]).toEqual(['15V 2D', '6V 1D', '6V 1E 1D', '15V 2D 2DP']);
+  const united = rowOf(eng, team('man-utd'));
   expect(united && [united.rank, recordOf(united)]).toEqual([17, '3V 5E 9D']);
   expect(eng.groups[0]?.rows.at(-1)?.zone?.text).toBe('Rebaixamento');
-  expect(rowOf(eng, 'santos')).toBeUndefined();
+  expect(rowOf(eng, team('santos'))).toBeUndefined();
   expect(parseTable({})).toEqual({ season: '', groups: [] });
 });
 
 it('compara com todos os times da competição, não só com o grupo', () => {
-  const [pct, scored, conceded, diff] = compare(nba, 'lakers');
+  const [pct, scored, conceded, diff] = compare(nba, team('lakers'));
   expect(pct).toEqual({ label: 'Aproveitamento', value: '75,8%', rank: 2, of: 30 });
   expect(scored?.label).toBe('Pontos por jogo');
   expect(conceded).toMatchObject({ label: 'Pontos sofridos por jogo', of: 30 });
   expect(diff?.value).toBe('+4,5');
-  expect(compare(eng, 'man-utd')[0]).toMatchObject({ value: '27,5%', of: 20 });
-  expect(compare(eng, 'santos')).toEqual([]);
+  expect(compare(eng, team('man-utd'))[0]).toMatchObject({ value: '27,5%', of: 20 });
+  expect(compare(eng, team('santos'))).toEqual([]);
 });
 
 it('escolhe as estatísticas da liga e escreve à brasileira', () => {
@@ -64,6 +68,57 @@ it('diz onde costuma passar: por competição, pelo dia na NFL e pelo que a pess
   expect(channelsFor(readState(JSON.parse(JSON.stringify(s))), { comp: 'eng.1', start: '' })).toEqual(['Canal A', 'Canal B']);
 });
 
-it('toda tabela de time existe na lista de competições', () => {
-  expect(Object.values(TEAMS).flatMap((t) => [...t.tables]).filter((c) => !(c in COMPETITIONS))).toEqual([]);
+it('no hóquei, conta pontos e derrotas na prorrogação', () => {
+  const nhl = parseTable({ children: [{ name: 'Conferência Leste', standings: { entries: [
+    { team: { id: '1', displayName: 'Boston Bruins' }, stats: [['wins', '30'], ['losses', '6'], ['overtimelosses', '3'], ['points', '63'], ['pointsfor', '164'], ['pointsagainst', '85'], ['pointdifferential', '+79'], ['playoffseed', '1']].map(([type, displayValue]) => ({ type, displayValue })) },
+  ] } }] });
+  const row = rowOf(nhl, bruins);
+  expect(row && recordOf(row)).toBe('30V 6D 3DP');
+  expect(compare(nhl, bruins).slice(0, 2)).toEqual([{ label: 'Aproveitamento', value: '80,8%', rank: 1, of: 1 }, { label: 'Gols por jogo', value: '4,2', rank: 1, of: 1 }]);
+});
+
+it('monta times a partir das listas da ESPN e procura sem ligar para acentos', () => {
+  const brasil = parseTeams('bra.1', espn.brTeams);
+  const west = parseTeams('nba', espn.nbaTeams);
+  const all = [...brasil, ...west];
+  expect(brasil.find((t) => t.nome === 'Flamengo')).toEqual({ id: 'soccer-819', nome: 'Flamengo', apelido: 'Flamengo', pre: '', sigla: 'FLA', espnId: '819', path: 'soccer/all', liga: 'bra.1', logo: 'soccer/500/819', color: '#C60000', accent: '#ffffff' });
+  expect(west.find((t) => t.apelido === 'Warriors')).toMatchObject({ id: 'nba-9', nome: 'Golden State Warriors', pre: 'Golden State', path: 'basketball/nba', logo: 'nba/500/gs' });
+  expect(searchTeams(all, 'gremio').map((t) => t.nome)).toEqual(['Grêmio']);
+  expect(searchTeams(all, 'brasileirao fla')[0]?.nome).toBe('Flamengo');
+  expect(searchTeams(all, '', 'nba')).toHaveLength(west.length);
+  expect(searchTeams(all, 'nao existe')).toEqual([]);
+  // O Lakers de fábrica tem outro id, mas é o mesmo time.
+  expect(west.filter((t) => sameTeam(t, team('lakers'))).map((t) => t.apelido)).toEqual(['Lakers']);
+  expect(parseTeams('bra.1', {})).toEqual([]);
+});
+
+it('escolhe cores que deixam o texto legível', () => {
+  expect(pickColors('000000', 'fafafc')).toEqual({ color: '#4a4b55', accent: '#fafafc' });
+  expect(pickColors('ffffff', '1B4D3E').color).toBe('#1B4D3E');
+  expect(pickColors('fdb927', '1d428a')).toEqual({ color: '#1d428a', accent: '#fdb927' });
+  expect(pickColors('f28800', 'ffffff').color).toBe('#f28800');
+  expect(pickColors(undefined, undefined)).toEqual({ color: '#4a4b55', accent: '#ffffff' });
+  for (const color of ['#ffffff', '#000000', '#ffff00', '#0093EC']) {
+    const style = teamStyle({ color, accent: color });
+    expect(1.05 / (luminance(style['--team']) + 0.05)).toBeGreaterThan(4.5);
+    expect((luminance(style['--accent']) + 0.05) / (luminance('#14110a') + 0.05)).toBeGreaterThan(4.5);
+  }
+  // As cores de fábrica já cabem: nada muda nelas.
+  for (const t of DEFAULT_TEAMS) expect(teamStyle(t)).toEqual({ '--team': t.color, '--accent': t.accent });
+});
+
+it('guarda os times escolhidos e recusa dados fora do formato', () => {
+  const s = defaultState();
+  const old = readState({ ...s, version: 4, times: undefined });
+  expect(old.times.map((t) => t.id)).toEqual(['lakers', 'bengals', 'santos', 'man-utd', 'dodgers']);
+  expect(readState({ ...s, times: [] }).times).toEqual([]);
+  expect(readState({ ...s, times: [team('santos'), team('santos')] }).times).toHaveLength(1);
+  expect(readTeam({ ...team('santos') })).toEqual(team('santos'));
+  expect(readTeam({ ...team('santos'), path: '../../x' })).toBeNull();
+  expect(readTeam({ ...team('santos'), color: 'red;}', logo: 'https://x/y.png' })).toMatchObject({ color: '#4a4b55', logo: null });
+});
+
+it('mostra a tabela da liga e das outras competições do calendário', () => {
+  expect(tablesOf(team('santos'), [game(1, {}), game(2, { comp: 'bra.camp.paulista' }), game(3, { comp: 'bra.copa_do_brazil' }), game(4, { team: 'lakers', comp: 'nba' })])).toEqual(['bra.1', 'bra.camp.paulista']);
+  expect([...DEFAULT_TEAMS.map((t) => t.liga), ...LEAGUES.flatMap((g) => g.ligas)].filter((c) => !COMPETITIONS[c]?.tabela)).toEqual([]);
 });

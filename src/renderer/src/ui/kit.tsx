@@ -148,8 +148,8 @@ export function Dialog({ title, className, children, bare }: { title: string; cl
 export const closeDialog = (from: Element): void => from.closest('dialog')?.close();
 
 /** Formulário de diálogo: valida pelo navegador, salva e fecha. */
-export function DialogForm({ onSubmit, submitLabel = 'Salvar', onDelete, children }: {
-  onSubmit: () => string | void; submitLabel?: string; onDelete?: () => void; children: ReactNode;
+export function DialogForm({ onSubmit, submitLabel = 'Salvar', onDelete, deleteLabel = 'Excluir', children }: {
+  onSubmit: () => string | void; submitLabel?: string; onDelete?: () => void; deleteLabel?: string; children: ReactNode;
 }) {
   const [error, setError] = useState<string | null>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -163,7 +163,7 @@ export function DialogForm({ onSubmit, submitLabel = 'Salvar', onDelete, childre
       <div className="form-grid">{children}</div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <footer className="dialog-foot">
-        {onDelete && <Button variant="danger" onClick={(e) => { onDelete(); closeDialog(e.currentTarget); }}><Trash2 size={14} />Excluir</Button>}
+        {onDelete && <Button variant="danger" onClick={(e) => { onDelete(); closeDialog(e.currentTarget); }}><Trash2 size={14} />{deleteLabel}</Button>}
         <span className="spacer" />
         <Button onClick={(e) => closeDialog(e.currentTarget)}>Cancelar</Button>
         <Button variant="primary" type="submit">{submitLabel}</Button>

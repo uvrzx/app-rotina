@@ -65,6 +65,6 @@ describe('leitura de dados salvos', () => {
 
   it('recusa arquivos de outra coisa e de versões futuras', () => {
     for (const other of [null, [], 'x', {}, { nome: 'outro app' }]) expect(() => readState(other)).toThrow('não é um backup');
-    expect(() => readState({ ...defaultState(), version: 5 })).toThrow('versão mais nova');
+    expect(() => readState({ ...defaultState(), version: 6 })).toThrow('versão mais nova');
   });
 });

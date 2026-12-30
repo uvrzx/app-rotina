@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import type { Team } from '../../core/types';
 import { cx } from '../../ui/kit';
-import { TEAMS, type TeamId } from './teams';
 
 /** Redimensiona no servidor da ESPN: a tabela não precisa baixar 20 imagens de 500 px. */
 const url = (path: string, size: number) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${path}.png&w=${size * 2}&h=${size * 2}`;
@@ -20,5 +20,5 @@ export function Crest({ path, name, size = 32, onDark, className }: { path: stri
   return <span className={cx('crest', className)} style={{ '--size': `${size}px` }}>{image('dark')}{!onDark && image('light')}</span>;
 }
 
-export const TeamCrest = ({ id, ...props }: { id: TeamId; size?: number; onDark?: boolean; className?: string }) =>
-  <Crest path={TEAMS[id].logo} name={TEAMS[id].sigla} {...props} />;
+export const TeamCrest = ({ team, ...props }: { team: Pick<Team, 'logo' | 'sigla'>; size?: number; onDark?: boolean; className?: string }) =>
+  <Crest key={team.logo} path={team.logo} name={team.sigla} {...props} />;

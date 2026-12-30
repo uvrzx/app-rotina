@@ -1,5 +1,6 @@
 import { isISODate, todayISO, daysBetween } from './dates';
 import { DEFAULT_LABELS, isLabelKey } from './labels';
+import { DEFAULT_TEAMS, readTeam } from './teams';
 import {
   AREAS, DAILY_LISTS, HOME_LISTS, MEASURES, TAGS,
   type BodyEntry, type CustomTab, type HabitMark, type Item, type NavEntry, type RoutineBlock,
@@ -76,7 +77,7 @@ function defaultRoutine(): RoutineBlock[][] {
 
 export function defaultState(): State {
   return {
-    version: 4,
+    version: 5,
     nome: '',
     routine: defaultRoutine(),
     habits: [
@@ -123,6 +124,7 @@ export function defaultState(): State {
     blockLayout: Object.fromEntries(Object.entries(BLOCKS).map(([ctx, blocks]) => [ctx, Object.keys(blocks)])),
     blockSizes: {},
     notif: { enabled: true, leadMinutes: 15 },
+    times: structuredClone(DEFAULT_TEAMS),
     canais: {},
   };
 }
@@ -296,7 +298,7 @@ export function readState(input: unknown): State {
   const plan = strings(raw['weeklyPlan']);
 
   return {
-    version: 4,
+    version: 5,
     nome: text(raw['nome']).trim(),
     routine,
     habits: Array.isArray(raw['habits'])
@@ -339,6 +341,8 @@ export function readState(input: unknown): State {
       enabled: notif['enabled'] !== false,
       leadMinutes: clampLead(finite(notif['leadMinutes'])),
     },
+    // Até a versão 4 os times eram fixos. Depois disso, lista vazia é escolha da pessoa.
+    times: Array.isArray(raw['times']) ? list(raw['times'], readTeam).filter((t, i, all) => all.findIndex((x) => x.id === t.id) === i) : base.times,
     canais: mapValues(raw['canais'], (v) => text(v).trim() || null),
   };
 }

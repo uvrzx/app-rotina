@@ -1,6 +1,7 @@
-import { CornerDownLeft, Dumbbell, FileText, Plus, Search, Settings, Timer, Wallet, type LucideIcon } from 'lucide-react';
+import { CornerDownLeft, Dumbbell, FileText, Plus, Search, Settings, Timer, Trophy, Wallet, type LucideIcon } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { go } from '../core/hooks';
+import { fold } from '../core/labels';
 import { update, useStore } from '../core/store';
 import { addTask, allEntries, isOpen } from '../core/tasks';
 import type { State } from '../core/types';
@@ -10,8 +11,6 @@ import { open, openRef, toast } from '../ui/overlay';
 import { navEntries, subItems } from './nav';
 
 interface Command { id: string; icon: LucideIcon; label: string; hint?: string; run: () => void }
-
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function commands(state: State, query: string): Command[] {
   const areas = navEntries(state).flatMap((n): Command[] => [
@@ -23,6 +22,7 @@ function commands(state: State, query: string): Command[] {
     { id: 'transacao', icon: Wallet, label: 'Registrar receita ou despesa', run: () => open({ type: 'transaction', id: null }) },
     { id: 'treino', icon: Dumbbell, label: 'Registrar treino', run: () => open({ type: 'workout' }) },
     { id: 'foco', icon: Timer, label: 'Modo foco', run: () => go('hoje/foco') },
+    { id: 'time', icon: Trophy, label: 'Adicionar time', run: () => open({ type: 'teams' }) },
     { id: 'ajustes', icon: Settings, label: 'Abrir ajustes', run: () => open({ type: 'settings' }) },
   ];
   if (!query) return [...actions, ...areas.filter((a) => !a.hint)];

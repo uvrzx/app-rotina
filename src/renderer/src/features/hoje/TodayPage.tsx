@@ -45,7 +45,7 @@ function DayBar({ state, today, minutes, games }: { state: State; today: ISODate
         })}
         {games.map((g) => {
           const time = gameTime(g);
-          return time && toMinutes(time) >= start && toMinutes(time) <= end && <span key={g.id} className="day-bar-game" style={{ left: at(toMinutes(time)) }} title={`${versus(g)} às ${time}`}><Trophy size={11} /></span>;
+          return time && toMinutes(time) >= start && toMinutes(time) <= end && <span key={g.id} className="day-bar-game" style={{ left: at(toMinutes(time)) }} title={`${versus(state, g)} às ${time}`}><Trophy size={11} /></span>;
         })}
         {minutes >= start && minutes <= end && <i style={{ left: at(minutes) }} />}
       </div>
@@ -77,7 +77,7 @@ function Now({ state, today, now, games }: { state: State; today: ISODate; now: 
         {!block && <Button variant="ink" onClick={() => open({ type: 'routineBlock', id: null, day: weekday(today) })}>Novo bloco</Button>}
       </div>
       {clashes.map(({ game, block: hit }) => (
-        <p key={game.id} className="gold-note"><TriangleAlert size={16} /><span><b>{versus(game)}</b> às {gameTime(game)} bate com {hit?.nome} ({hit?.hora_inicio} às {hit?.hora_fim}).</span></p>
+        <p key={game.id} className="gold-note"><TriangleAlert size={16} /><span><b>{versus(state, game)}</b> às {gameTime(game)} bate com {hit?.nome} ({hit?.hora_inicio} às {hit?.hora_fim}).</span></p>
       ))}
     </>
   );
@@ -150,13 +150,13 @@ export function TodayPage() {
               <>
                 {todayGames.map((g) => (
                   <div key={g.id} className="row">
-                    <time className="row-time">{gameTime(g) ?? 'a definir'}</time><span className="row-title">{versus(g)}<small>{[g.competition, ...channelsFor(state, g).slice(0, 2)].join(' · ')}</small></span>
+                    <time className="row-time">{gameTime(g) ?? 'a definir'}</time><span className="row-title">{versus(state, g)}<small>{[g.competition, ...channelsFor(state, g).slice(0, 2)].join(' · ')}</small></span>
                     {g.score ? <b>{g.score.join(' x ')}</b> : clash(state, g) && <Pill hue="rose">Conflito</Pill>}
                   </div>
                 ))}
                 {todayGames.length === 0 && <Empty>Nenhum jogo hoje. Próximos:</Empty>}
                 {todayGames.length === 0 && nextGames.map((g) => (
-                  <div key={g.id} className="row"><span className="row-title">{versus(g)}<small>{g.competition}</small></span><time>{relativeDay(gameDay(g))}{gameTime(g) && `, ${gameTime(g)}`}</time></div>
+                  <div key={g.id} className="row"><span className="row-title">{versus(state, g)}<small>{g.competition}</small></span><time>{relativeDay(gameDay(g))}{gameTime(g) && `, ${gameTime(g)}`}</time></div>
                 ))}
               </>
             ),

@@ -15,7 +15,9 @@ export type Overlay =
   | { type: 'measures' }
   | { type: 'palette' }
   | { type: 'settings' }
-  | { type: 'tabs' };
+  | { type: 'tabs' }
+  | { type: 'teams' }
+  | { type: 'team'; id: string };
 
 export interface Toast { id: number; text: string; action?: { label: string; run: () => void }; tone?: 'error' }
 

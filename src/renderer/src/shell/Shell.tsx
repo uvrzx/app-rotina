@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, Plus, Search, Settings, SlidersHorizontal, Trash2, Undo2 } from 'lucide-react';
+import { MoreHorizontal, Palette, Pencil, Plus, Search, Settings, SlidersHorizontal, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { go } from '../core/hooks';
 import { insertBefore } from '../core/order';
@@ -7,6 +7,7 @@ import { undo, update, useStore } from '../core/store';
 import type { PersonalSection, State } from '../core/types';
 import { FocusChip } from '../features/foco/FocusPanel';
 import { useGames } from '../features/jogos/games';
+import { removeTeam } from '../features/jogos/TeamsDialog';
 import { Logo } from '../ui/art';
 import { Button, cx, IconButton, InlineAdd } from '../ui/kit';
 import { act, open, toast } from '../ui/overlay';
@@ -66,11 +67,15 @@ export function Header({ area, sub }: { area: string; sub: string }) {
 
 /** O que dá para criar, renomear, excluir e reordenar entre as subpáginas de uma área. */
 interface SubEditor {
-  add: { label: string; run: (name: string) => void };
+  /** Sem isto, quem cria é o botão dourado do topo. */
+  add?: { label: string; run: (name: string) => void };
   rename: (item: SubItem, name: string) => void;
   remove: (item: SubItem) => void;
   canRemove: (item: SubItem) => boolean;
   reorder?: (id: string, before: string | null) => void;
+  edit?: (item: SubItem) => void;
+  /** Pílula fixa: não muda de nome nem de lugar. */
+  fixed?: (item: SubItem) => boolean;
 }
 
 function editorFor(state: State, area: string): SubEditor | null {
@@ -97,6 +102,16 @@ function editorFor(state: State, area: string): SubEditor | null {
       reorder: (from, before) => update((s) => { s.workBoards = insertBefore(s.workBoards, from, before, (b) => b.id); }),
     };
   }
+  if (area === 'jogos') {
+    return {
+      fixed: (item) => id(item) === 'todos',
+      rename: (item, apelido) => update((s) => { const t = s.times.find((x) => x.id === id(item)); if (t) t.apelido = apelido; }),
+      edit: (item) => open({ type: 'team', id: id(item) }),
+      canRemove: () => true,
+      remove: (item) => removeTeam({ id: id(item), apelido: item.label }),
+      reorder: (from, before) => update((s) => { s.times = insertBefore(s.times, from, before, (t) => t.id); }),
+    };
+  }
   if (area === 'pessoal') {
     const custom = (item: SubItem) => id(item).startsWith('custom.') ? id(item).slice(7) : null;
     return {
@@ -120,20 +135,21 @@ function editorFor(state: State, area: string): SubEditor | null {
   return null;
 }
 
-function SubMenu({ item, onRename, onRemove }: { item: SubItem; onRename: () => void; onRemove?: () => void }) {
+function SubMenu({ item, onRename, onEdit, onRemove }: { item: SubItem; onRename: () => void; onEdit?: () => void; onRemove?: () => void }) {
   const id = useId();
   return (
     <>
       <button type="button" className="icon-btn sub-more" popoverTarget={id} style={{ anchorName: `--${CSS.escape(id)}` }} aria-label={`Opções de ${item.label}`}><MoreHorizontal size={15} /></button>
       <div id={id} popover="auto" className="menu" style={{ positionAnchor: `--${CSS.escape(id)}` }} onClick={(e) => e.currentTarget.hidePopover()}>
         <button type="button" onClick={onRename}><Pencil size={14} />Renomear</button>
+        {onEdit && <button type="button" onClick={onEdit}><Palette size={14} />Nome e cores</button>}
         {onRemove && <button type="button" className="is-danger" onClick={onRemove}><Trash2 size={14} />Excluir</button>}
       </div>
     </>
   );
 }
 
-/** Pílulas do topo: as páginas da área. Quadros, listas e categorias podem ser criados, renomeados e arrastados. */
+/** Pílulas do topo: as páginas da área. Quadros, listas, categorias e times podem ser criados, renomeados e arrastados. */
 function SubNav({ area, sub }: { area: string; sub: string }) {
   const state = useStore();
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -151,7 +167,7 @@ function SubNav({ area, sub }: { area: string; sub: string }) {
         {withPreview(items, preview, idOf).map((item) => {
           const current = active === idOf(item);
           return (
-            <li key={item.route} data-drag={idOf(item)} className={cx(preview?.id === idOf(item) && 'is-placeholder')}>
+            <li key={item.route} data-drag={editor?.fixed?.(item) ? undefined : idOf(item)} className={cx(preview?.id === idOf(item) && 'is-placeholder')}>
               {renaming === item.route && editor ? (
                 <input
                   className="input" autoFocus defaultValue={item.label} aria-label={`Novo nome de ${item.label}`}
@@ -164,14 +180,14 @@ function SubNav({ area, sub }: { area: string; sub: string }) {
                   <button type="button" data-drag-handle onClick={() => go(item.route)}>
                     {item.icon && <item.icon size={18} />}{item.label}{!!item.count && <span className="num">{item.count}</span>}
                   </button>
-                  {current && editor && <SubMenu item={item} onRename={() => setRenaming(item.route)} onRemove={editor.canRemove(item) ? () => editor.remove(item) : undefined} />}
+                  {current && editor && !editor.fixed?.(item) && <SubMenu item={item} onRename={() => setRenaming(item.route)} onEdit={editor.edit && (() => editor.edit?.(item))} onRemove={editor.canRemove(item) ? () => editor.remove(item) : undefined} />}
                 </div>
               )}
             </li>
           );
         })}
       </ul>
-      {editor && <InlineAdd compact label={editor.add.label} placeholder={`${editor.add.label}: nome`} onAdd={editor.add.run} />}
+      {editor?.add && <InlineAdd compact label={editor.add.label} placeholder={`${editor.add.label}: nome`} onAdd={editor.add.run} />}
     </nav>
   );
 }

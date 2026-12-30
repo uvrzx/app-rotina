@@ -35,26 +35,23 @@ export function useNow(): Date {
   return now;
 }
 
+/** O que foi escolhido nesta sessão vale mesmo se não couber no armazenamento. */
+const sessionPrefs = new Map<string, string>();
+const prefListeners = new Set<() => void>();
+const onPref = (listener: () => void) => { prefListeners.add(listener); return () => prefListeners.delete(listener); };
+const prefKey = (key: string) => `rotina_pref_${key}`;
+export function setPref(key: string, value: string | number | boolean): void {
+  const json = JSON.stringify(value);
+  sessionPrefs.set(key, json);
+  try { localStorage.setItem(prefKey(key), json); } catch { /* sem espaço: vale só nesta sessão */ }
+  prefListeners.forEach((listener) => listener());
+}
 /** Preferência de exibição (visão, filtro, período): fica no aparelho, fora dos dados do usuário. */
 export function usePref<T extends string | number | boolean>(key: string, initial: T): [T, (value: T) => void] {
-  const storageKey = `rotina_pref_${key}`;
-  const read = () => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-      return typeof saved === typeof initial ? (saved as T) : initial;
-    } catch {
-      return initial;
-    }
-  };
-  const [state, setState] = useState(() => ({ storageKey, value: read() }));
-  // A mesma tela serve vários quadros: ao trocar a chave, vale o que foi salvo para ela.
-  const value = state.storageKey === storageKey ? state.value : read();
-  return [value, (next) => {
-    setState({ storageKey, value: next });
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch { /* sem espaço: vale só nesta sessão */ }
-  }];
+  const saved = useSyncExternalStore(onPref, () => sessionPrefs.get(key) ?? localStorage.getItem(prefKey(key)));
+  let value: unknown = null;
+  try { value = JSON.parse(saved ?? 'null'); } catch { /* valor ilegível: fica o padrão */ }
+  return [typeof value === typeof initial ? (value as T) : initial, (next) => setPref(key, next)];
 }
 
 const THEME_KEY = 'rotina2026_theme';

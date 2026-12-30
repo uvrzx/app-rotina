@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import { dueReminders } from '../../src/renderer/src/shell/reminders';
+import { DEFAULT_TEAMS } from '../../src/renderer/src/core/teams';
 import { defaultState } from '../../src/renderer/src/core/state';
 import { clash, gameDay, gameTime, isUpcoming, mergeGames, parseSchedule, type Game } from '../../src/renderer/src/features/jogos/games';
 
+const bengals = DEFAULT_TEAMS.find((t) => t.id === 'bengals')!;
 const espn = (id: string, date: string, extra = {}) => ({
   id, date, competitions: [{ status: { type: { completed: false } }, competitors: [
     { id: '4', homeAway: 'home', team: { displayName: 'Cincinnati Bengals' } }, { id: '33', homeAway: 'away', team: { displayName: 'Baltimore Ravens' } },
@@ -12,10 +14,10 @@ const game = (id: string, start: string, patch: Partial<Game> = {}): Game =>
   ({ id, team: 'bengals', start, timeKnown: true, home: true, opponent: 'Ravens', crest: null, venue: null, comp: 'nfl', competition: 'NFL', score: null, ...patch });
 
 it('converte o calendário da ESPN para o fuso do computador', () => {
-  const [g] = parseSchedule('bengals', { events: [espn('1', '2027-01-01T01:15Z')] });
+  const [g] = parseSchedule(bengals, { events: [espn('1', '2027-01-01T01:15Z')] });
   expect(g && [gameDay(g), gameTime(g), g.home, g.opponent]).toEqual(['2026-12-31', '21:15', true, 'Baltimore Ravens']);
-  expect(parseSchedule('bengals', { events: [espn('1', 'sem data'), { id: '2', date: '2027-01-01T01:15Z' }] })).toEqual([]);
-  expect(parseSchedule('bengals', {})).toEqual([]);
+  expect(parseSchedule(bengals, { events: [espn('1', 'sem data'), { id: '2', date: '2027-01-01T01:15Z' }] })).toEqual([]);
+  expect(parseSchedule(bengals, {})).toEqual([]);
 });
 
 it('troca jogos remarcados, guarda resultados e não mexe em time que falhou', () => {

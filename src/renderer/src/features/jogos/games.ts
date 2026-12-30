@@ -1,9 +1,11 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { toISO, toMinutes } from '../../core/dates';
 import { blockRange, blocksOn } from '../../core/routine';
-import type { ISODate, RoutineBlock, State } from '../../core/types';
+import { useStore } from '../../core/store';
+import { DEFAULT_TEAMS } from '../../core/teams';
+import type { ISODate, RoutineBlock, State, Team } from '../../core/types';
 import seed from './seed.json';
-import { COMPETITIONS, TEAM_IDS, teamName, TEAMS, type TeamId } from './teams';
+import { COMPETITIONS } from './teams';
 
 const API = 'https://site.api.espn.com/apis/site/v2/sports';
 /** Pede nomes em português. */
@@ -18,7 +20,7 @@ const CLASH_TAGS = new Set(['trabalho', 'estudo', 'volei', 'futsal']);
 
 export interface Game {
   id: string;
-  team: TeamId;
+  team: string;
   /** Instante de início em UTC; a tela converte para o fuso do computador. */
   start: string;
   timeKnown: boolean;
@@ -52,20 +54,20 @@ interface EspnSchedule {
 /** "https://…/i/teamlogos/nba/500/chi.png" vira "nba/500/chi". */
 export const crestPath = (href: string | undefined): string | null => /teamlogos\/(.+)\.png/.exec(href ?? '')?.[1] ?? null;
 
-export function parseSchedule(team: TeamId, data: EspnSchedule): Game[] {
+export function parseSchedule(team: Team, data: EspnSchedule): Game[] {
   return (data.events ?? []).flatMap((event): Game[] => {
     const match = event.competitions?.[0];
-    const us = match?.competitors?.find((c) => c.id === TEAMS[team].espnId);
-    const them = match?.competitors?.find((c) => c.id !== TEAMS[team].espnId);
+    const us = match?.competitors?.find((c) => c.id === team.espnId);
+    const them = match?.competitors?.find((c) => c.id !== team.espnId);
     if (!us || !them?.team?.displayName || Number.isNaN(Date.parse(event.date))) return [];
     const ended = match?.status?.type?.completed === true && us.score?.value !== undefined && them.score?.value !== undefined;
     // Só o futebol tem várias competições; nas ligas americanas a fase vem no tipo da temporada (2 = temporada regular).
-    const comp = event.league?.slug ?? TEAMS[team].tables[0];
+    const comp = event.league?.slug ?? team.liga;
     const name = COMPETITIONS[comp]?.nome ?? event.league?.name ?? '';
     const phase = event.league || !event.seasonType || String(event.seasonType.type) === '2' ? undefined : event.seasonType.name;
     return [{
       id: event.id,
-      team,
+      team: team.id,
       start: event.date,
       timeKnown: event.timeValid !== false,
       home: us.homeAway === 'home',
@@ -81,37 +83,54 @@ export function parseSchedule(team: TeamId, data: EspnSchedule): Game[] {
 
 /* ---------- cache e atualização ---------- */
 
-interface Cache { fetchedAt: number; games: Game[]; status: 'ok' | 'carregando' | 'falhou' }
+interface Cache {
+  /** Quando cada time foi buscado: um time novo não espera o prazo dos outros. */
+  fetched: Record<string, number>;
+  games: Game[];
+  status: 'ok' | 'carregando' | 'falhou';
+}
 
+/** A versão anterior (e os jogos que vêm com o programa) tinha uma data só, para os times de fábrica. */
+const readSaved = (saved: Partial<Cache> & { games: Game[]; fetchedAt?: number }): Cache =>
+  ({ games: saved.games, fetched: saved.fetched ?? Object.fromEntries(DEFAULT_TEAMS.map((t) => [t.id, saved.fetchedAt ?? 0])), status: 'ok' });
 function readCache(): Cache {
   try {
     const saved = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '') as Cache;
-    if (Array.isArray(saved.games)) return { ...saved, status: 'ok' };
+    if (Array.isArray(saved.games)) return readSaved(saved);
   } catch { /* sem cache: usa os jogos que vieram com o programa */ }
-  return { ...(seed as unknown as Omit<Cache, 'status'>), status: 'ok' };
+  return readSaved(seed as unknown as Cache);
 }
 
 let cache = readCache();
-let lastAttempt = 0;
+const attempts = new Map<string, number>();
+const inFlight = new Set<string>();
 const listeners = new Set<() => void>();
 function setCache(next: Cache): void {
   cache = next;
   listeners.forEach((listener) => listener());
 }
-export const useGames = (): Cache =>
-  useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => cache);
-export const getGames = (): Game[] => cache.games;
+const ofTeams = (games: Game[], teams: Team[]): Game[] => { const ids = new Set(teams.map((t) => t.id)); return games.filter((g) => ids.has(g.team)); };
 
-async function fetchPage(team: TeamId, query: string): Promise<Game[]> {
-  const { path, espnId } = TEAMS[team];
-  const response = await fetch(`${API}/${path}/teams/${espnId}/schedule?${query}&${LANG}`, { signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) throw new Error(`ESPN respondeu ${response.status} para ${team}`);
+export const getGames = (state: State): Game[] => ofTeams(cache.games, state.times);
+/** Jogos dos times acompanhados. `fetchedAt` é o do dado mais antigo na tela. */
+export function useGames(): { games: Game[]; fetchedAt: number; status: Cache['status'] } {
+  const { times } = useStore();
+  const current = useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => cache);
+  return useMemo(() => {
+    const dates = times.map((t) => current.fetched[t.id]).filter((at) => at !== undefined);
+    return { games: ofTeams(current.games, times), fetchedAt: dates.length ? Math.min(...dates) : 0, status: current.status };
+  }, [current, times]);
+}
+
+async function fetchPage(team: Team, query: string): Promise<Game[]> {
+  const response = await fetch(`${API}/${team.path}/teams/${team.espnId}/schedule?${query}&${LANG}`, { signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error(`ESPN respondeu ${response.status} para ${team.nome}`);
   return parseSchedule(team, (await response.json()) as EspnSchedule);
 }
 
-async function fetchTeam(team: TeamId): Promise<Game[]> {
+async function fetchTeam(team: Team): Promise<Game[]> {
   // No futebol, os próximos jogos vêm em uma página separada dos resultados.
-  const pages = await Promise.all((TEAMS[team].path === 'soccer/all' ? ['', 'fixture=true'] : ['']).map((q) => fetchPage(team, q)));
+  const pages = await Promise.all((team.path === 'soccer/all' ? ['', 'fixture=true'] : ['']).map((q) => fetchPage(team, q)));
   const games = pages.flat();
   // Na virada da temporada a página atual ainda não tem resultados: busca os da anterior.
   const year = new Date().getFullYear();
@@ -123,7 +142,7 @@ async function fetchTeam(team: TeamId): Promise<Game[]> {
 }
 
 /** Junta o que chegou ao que já havia. Jogo futuro que sumiu do calendário do time foi remarcado ou cancelado. */
-export function mergeGames(known: Game[], updates: { team: TeamId; fresh: Game[] | null }[]): Game[] {
+export function mergeGames(known: Game[], updates: { team: string; fresh: Game[] | null }[]): Game[] {
   const byId = new Map(known.map((g) => [`${g.team}-${g.id}`, g]));
   for (const { team, fresh } of updates) {
     if (!fresh) continue;
@@ -133,23 +152,31 @@ export function mergeGames(known: Game[], updates: { team: TeamId; fresh: Game[]
   return [...byId.values()].sort((a, b) => a.start.localeCompare(b.start));
 }
 
-/** Busca os calendários públicos da ESPN. Um time que falhar mantém os jogos que já tinha. */
-export async function refreshGames({ force = false } = {}): Promise<void> {
-  if (cache.status === 'carregando') return;
+/** Busca os calendários públicos da ESPN que venceram. Um time que falhar mantém os jogos que já tinha. */
+export async function refreshGames(teams: Team[], { force = false } = {}): Promise<void> {
   const now = Date.now();
-  if (!force && (now - cache.fetchedAt < STALE_MS || now - lastAttempt < RETRY_MS)) return;
-  lastAttempt = now;
-  setCache({ ...cache, status: 'carregando' });
-  const results = await Promise.allSettled(TEAM_IDS.map(fetchTeam));
-  if (results.every((r) => r.status === 'rejected')) {
-    setCache({ ...cache, status: 'falhou' });
-    return;
-  }
+  const due = teams.filter((t) => !inFlight.has(t.id) && (force || (now - (cache.fetched[t.id] ?? 0) >= STALE_MS && now - (attempts.get(t.id) ?? 0) >= RETRY_MS)));
+  if (!due.length) return;
+  for (const t of due) { inFlight.add(t.id); attempts.set(t.id, now); }
+  // Quem saiu da lista leva junto a data: se voltar, é buscado de novo.
   const oldest = new Date(now - KEEP_MS).toISOString();
-  const games = mergeGames(cache.games.filter((g) => g.start > oldest), TEAM_IDS.map((team, i) => { const r = results[i]; return { team, fresh: r?.status === 'fulfilled' ? r.value : null }; }));
-  setCache({ fetchedAt: Date.now(), games, status: 'ok' });
+  setCache({
+    games: ofTeams(cache.games, teams).filter((g) => g.start > oldest),
+    fetched: Object.fromEntries(teams.flatMap((t) => (cache.fetched[t.id] === undefined ? [] : [[t.id, cache.fetched[t.id] ?? 0]]))),
+    status: 'carregando',
+  });
+  const results = await Promise.allSettled(due.map(fetchTeam));
+  due.forEach((t) => inFlight.delete(t.id));
+  const updates = due.map((t, i) => { const r = results[i]; return { team: t.id, fresh: r?.status === 'fulfilled' ? r.value : null }; });
+  const done = updates.filter((u) => u.fresh);
+  setCache({
+    games: mergeGames(cache.games, updates),
+    fetched: { ...cache.fetched, ...Object.fromEntries(done.map((u) => [u.team, Date.now()])) },
+    status: inFlight.size ? 'carregando' : done.length ? 'ok' : 'falhou',
+  });
+  if (!done.length) return;
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedAt: cache.fetchedAt, games }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ fetched: cache.fetched, games: cache.games }));
   } catch { /* sem espaço para o cache: busca de novo na próxima vez */ }
 }
 
@@ -158,7 +185,7 @@ export async function refreshGames({ force = false } = {}): Promise<void> {
 export const gameDay = (game: Game): ISODate => toISO(new Date(game.start));
 const clock = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 export const gameTime = (game: Game): string | null => (game.timeKnown ? clock.format(new Date(game.start)) : null);
-export const versus = (game: Game): string => `${teamName(game.team)} ${game.home ? 'x' : '@'} ${game.opponent}`;
+export const versus = (state: State, game: Game): string => `${state.times.find((t) => t.id === game.team)?.nome ?? ''} ${game.home ? 'x' : '@'} ${game.opponent}`;
 export const gamesOn = (games: Game[], date: ISODate): Game[] => games.filter((g) => gameDay(g) === date);
 export const isUpcoming = (game: Game, now = Date.now()): boolean =>
   !game.score && Date.parse(game.start) + DURATION_MIN * 60_000 > now;

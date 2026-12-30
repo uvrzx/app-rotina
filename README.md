@@ -5,7 +5,7 @@ Os dados ficam em um arquivo no seu computador e ele funciona sem internet (só 
 
 ## Instalar
 
-Abra o `Rotina-Setup-3.1.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
+Abra o `Rotina-Setup-3.2.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
 "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ## O que tem
@@ -13,7 +13,7 @@ Abra o `Rotina-Setup-3.1.0.exe` e siga os passos. Para atualizar, instale por ci
 - **Hoje, Agenda, Hábitos e Progresso:** o dia em blocos, com o bloco de agora em destaque.
 - **Modo foco:** cronômetro para qualquer bloco ou tarefa. Continua contando ao trocar de tela e avisa no fim.
 - **Trabalho e abas próprias:** quadro, lista, calendário, Gantt e tabela.
-- **Esportes:** os times em uma vitrine que roda; ao abrir um time, tabela, números da temporada, jogos e onde costuma passar no Brasil.
+- **Esportes:** os times que você escolher (busca em 30 ligas) em uma vitrine que roda; ao abrir um time, tabela, números da temporada, jogos e onde costuma passar no Brasil.
 - **Vida, Finanças, Fitness e Quadro Conjunto.**
 - Em **Personalizar** você arrasta, redimensiona, tira e põe os blocos de cada página.
 

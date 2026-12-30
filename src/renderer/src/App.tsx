@@ -33,7 +33,7 @@ export function App() {
   const focus = useFocus();
 
   useEffect(() => { void runReminders(getState(), now); }, [now]);
-  useEffect(() => { void refreshGames(); }, [now]);
+  useEffect(() => { void refreshGames(state.times); }, [now, state.times]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

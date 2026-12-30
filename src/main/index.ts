@@ -253,6 +253,11 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.themeSource = asTheme(prefs.theme);
     nativeTheme.on('updated', () => { if (process.platform !== 'darwin') window?.setTitleBarOverlay(titleBar()); });
     session.defaultSession.setPermissionRequestHandler((_contents, permission, allow) => allow(permission === 'notifications'));
+    // O cache da ESPN às vezes devolve a resposta sem a liberação que o navegador exige, e a tela ficaria sem dados por minutos.
+    session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://site.api.espn.com/*'] }, ({ responseHeaders = {} }, done) => {
+      const others = Object.entries(responseHeaders).filter(([name]) => name.toLowerCase() !== 'access-control-allow-origin');
+      done({ responseHeaders: { ...Object.fromEntries(others), 'access-control-allow-origin': ['*'] } });
+    });
     serveRenderer();
     registerIpc();
     createMenu();
