@@ -14,7 +14,7 @@ import { changeStatus, open, openRef } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
 import { completeTarget, pauseFocus, sameTarget, startFocus, useFocus, type FocusTarget } from '../foco/focus';
 import { FocusPanel } from '../foco/FocusPanel';
-import { clash, gameDay, gamesOn, gameTime, isUpcoming, useGames, versus, type Game } from '../jogos/games';
+import { channelsFor, clash, gameDay, gamesOn, gameTime, isUpcoming, useGames, versus, type Game } from '../jogos/games';
 import { BlockRow } from '../rotina/BlockRow';
 import { Due } from '../tarefas/views';
 
@@ -150,7 +150,7 @@ export function TodayPage() {
               <>
                 {todayGames.map((g) => (
                   <div key={g.id} className="row">
-                    <time className="row-time">{gameTime(g) ?? 'a definir'}</time><span className="row-title">{versus(g)}<small>{g.competition}</small></span>
+                    <time className="row-time">{gameTime(g) ?? 'a definir'}</time><span className="row-title">{versus(g)}<small>{[g.competition, ...channelsFor(state, g).slice(0, 2)].join(' · ')}</small></span>
                     {g.score ? <b>{g.score.join(' x ')}</b> : clash(state, g) && <Pill hue="rose">Conflito</Pill>}
                   </div>
                 ))}

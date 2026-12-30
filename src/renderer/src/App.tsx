@@ -67,7 +67,7 @@ export function App() {
 
   const known = custom || area in PAGES ? area : 'hoje';
   // Cada página começa do topo e com a sua entrada; o foco é a mesma tela Hoje.
-  const hash = area === 'rotina' ? `${area}/${sub}` : area;
+  const hash = area === 'rotina' || area === 'jogos' ? `${area}/${sub}` : area;
 
   return (
     <div className="shell" data-area={known}>

@@ -259,6 +259,49 @@ test('pílulas do topo: criar, arrastar e renomear um quadro', async () => {
   await expect(tabs.first()).toContainText('Programa');
 });
 
+test('esportes: roda a vitrine, abre o time com tabela e números e guarda o canal escolhido', async () => {
+  const espn = JSON.parse(readFileSync(join(import.meta.dirname, '../fixtures/espn.json'), 'utf8')) as Record<string, unknown>;
+  let page = await launch();
+  await app?.context().route('https://site.api.espn.com/**', (route) => {
+    const url = route.request().url();
+    const body = url.includes('nba/standings') ? espn['nba'] : url.includes('eng.1/standings') ? espn['eng'] : url.includes('/statistics') ? espn['nbaStats'] : null;
+    return body ? route.fulfill({ json: body }) : route.abort();
+  });
+  await go(page, 'jogos');
+  const front = page.locator('.team-card[data-offset="0"]');
+  await expect(front).toHaveAttribute('aria-label', 'Abrir LA Lakers');
+  await expect(front.locator('.rank')).toHaveText('2º');
+  await page.keyboard.press('ArrowRight');
+  await expect(front).toHaveAttribute('aria-label', 'Abrir Cincinnati Bengals');
+  await page.getByRole('button', { name: 'Trazer LA Lakers para a frente' }).click();
+  await expect(front).toHaveAttribute('aria-label', 'Abrir LA Lakers');
+
+  await front.click();
+  await expect(page.locator('.team-hero h1')).toContainText('Lakers');
+  await expect(page.locator('.team-hero dl')).toContainText('47,9');
+  await expect(page.locator('.standings .is-mine')).toContainText('Lakers');
+  await expect(page.locator('.standings tbody tr')).toHaveCount(9);
+  await page.getByRole('button', { name: 'Tabela completa (15)' }).click();
+  await expect(page.locator('.standings tbody tr')).toHaveCount(15);
+
+  await page.getByRole('button', { name: 'Mudar os canais de NBA' }).click();
+  await page.keyboard.type('Meu canal, Outro');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.next-game .channels')).toContainText('Meu canal');
+  await page.getByRole('button', { name: 'Voltar para os times' }).click();
+  await expect(front).toHaveAttribute('aria-label', 'Abrir LA Lakers');
+
+  // Reabre sem internet: tabela e canais vêm do que ficou guardado; o que nunca foi buscado avisa.
+  await quit();
+  page = await launch();
+  await app?.context().route('https://site.api.espn.com/**', (route) => route.abort());
+  await go(page, 'jogos/lakers');
+  await expect(page.locator('.standings .is-mine')).toContainText('Lakers');
+  await expect(page.locator('.next-game .channels')).toContainText('Meu canal');
+  await go(page, 'jogos/dodgers');
+  await expect(page.locator('.team-grid')).toContainText('Não deu para buscar a tabela');
+});
+
 test('a tela pode se recarregar, mas não sair do programa', async () => {
   const page = await launch();
   await page.evaluate(() => { document.title = 'antes'; location.reload(); });

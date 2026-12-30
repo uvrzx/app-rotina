@@ -78,7 +78,7 @@ export const PERSONAL_SECTIONS = ['diario', 'objetivos', 'wishlist', 'residencia
 export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
 
 export interface State {
-  version: 3;
+  version: 4;
   /** Como a pessoa quer ser chamada; vazio até ela dizer. */
   nome: string;
   /** Blocos por dia da semana, 0 = domingo. */
@@ -110,4 +110,6 @@ export interface State {
   /** Largura de cada bloco em colunas de uma grade de 12. */
   blockSizes: Record<string, Record<string, number>>;
   notif: { enabled: boolean; leadMinutes: number };
+  /** Canais que a pessoa definiu para uma competição, separados por vírgula. */
+  canais: Record<string, string>;
 }

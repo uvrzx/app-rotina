@@ -13,6 +13,17 @@ export function useRoute(): { area: string; sub: string } {
   return { area: area || 'hoje', sub: rest.join('/') };
 }
 export const go = (route: string): void => { location.hash = route; };
+/** Troca de página com os elementos de mesmo view-transition-name deslizando de um lugar ao outro. */
+export function glideTo(route: string): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('startViewTransition' in document)) { go(route); return; }
+  document.startViewTransition(() => new Promise<void>((done) => {
+    // A tela nova é desenhada no próprio evento; o respiro garante que ela já está no documento.
+    window.addEventListener('hashchange', () => setTimeout(done), { once: true });
+    go(route);
+    // Clique repetido no mesmo endereço não dispara o evento: a tela não pode ficar esperando.
+    setTimeout(done, 400);
+  }));
+}
 
 /** Hora atual, renovada a cada 20 s: vira o dia e move o marcador de "agora" sem recarregar. */
 export function useNow(): Date {

@@ -6,7 +6,8 @@ import { label } from '../core/labels';
 import { allEntries, countOpen, dueEntries, itemLists, navLabel } from '../core/tasks';
 import type { Overlay } from '../ui/overlay';
 import { PERSONAL_SECTIONS, type AreaId, type State } from '../core/types';
-import { gamesOn, getGames, TEAM_IDS, TEAMS } from '../features/jogos/games';
+import { gamesOn, getGames } from '../features/jogos/games';
+import { TEAM_IDS, TEAMS } from '../features/jogos/teams';
 
 const ICONS: Record<AreaId, LucideIcon> = {
   hoje: House, rotina: CalendarDays, trabalho: Briefcase, pessoal: Heart,
@@ -65,7 +66,7 @@ export function subItems(state: State, area: string): SubItem[] {
     case 'fitness':
       return [{ route: 'fitness/treinos', label: 'Treinos' }, { route: 'fitness/medidas', label: 'Medidas' }];
     case 'jogos':
-      return [{ route: 'jogos/todos', label: 'Todos os times' }, ...TEAM_IDS.map((id) => ({ route: `jogos/${id}`, label: TEAMS[id].nome }))];
+      return [{ route: 'jogos/todos', label: 'Times' }, ...TEAM_IDS.map((id) => ({ route: `jogos/${id}`, label: TEAMS[id].apelido }))];
     default:
       return [];
   }

@@ -1,4 +1,4 @@
-import { gameTime, getGames, TEAMS } from '../features/jogos/games';
+import { channelsFor, gameTime, getGames, versus } from '../features/jogos/games';
 import { nowMinutes, toISO, toMinutes } from '../core/dates';
 import { blocksOn } from '../core/routine';
 import { getState } from '../core/store';
@@ -44,7 +44,7 @@ export function dueReminders(state: State, now: Date, sent: string[] = [], games
     const wait = Date.parse(game.start) - now.getTime();
     const time = wait > 0 && wait <= state.notif.leadMinutes * 60_000 && gameTime(game);
     if (time) {
-      found.push({ key: `${today} jogo ${game.id}`, title: 'Jogo em breve', body: `${TEAMS[game.team].nome} x ${game.opponent} às ${time}` });
+      found.push({ key: `${today} jogo ${game.id}`, title: 'Jogo em breve', body: [`${versus(game)} às ${time}`, channelsFor(state, game).slice(0, 3).join(', ')].filter(Boolean).join(' · ') });
     }
   }
   return found.filter((r) => !sent.includes(r.key));

@@ -33,7 +33,7 @@ const V1_TITLES: Record<string, string> = { cardTimeline: 'Timeline de Hoje', ca
 
 const AREA_LABELS: Record<(typeof AREAS)[number], string> = {
   hoje: 'Hoje', rotina: 'Rotina', trabalho: 'Trabalho', pessoal: 'Pessoal',
-  financas: 'Finanças', fitness: 'Fitness', jogos: 'Jogos', quadro: 'Quadro Conjunto',
+  financas: 'Finanças', fitness: 'Fitness', jogos: 'Esportes', quadro: 'Quadro Conjunto',
 };
 
 const block = (id: string, hora_inicio: string, hora_fim: string | null, nome: string, tag: RoutineBlock['tag'] = null): RoutineBlock =>
@@ -76,7 +76,7 @@ function defaultRoutine(): RoutineBlock[][] {
 
 export function defaultState(): State {
   return {
-    version: 3,
+    version: 4,
     nome: '',
     routine: defaultRoutine(),
     habits: [
@@ -123,6 +123,7 @@ export function defaultState(): State {
     blockLayout: Object.fromEntries(Object.entries(BLOCKS).map(([ctx, blocks]) => [ctx, Object.keys(blocks)])),
     blockSizes: {},
     notif: { enabled: true, leadMinutes: 15 },
+    canais: {},
   };
 }
 
@@ -284,7 +285,9 @@ export function readState(input: unknown): State {
   const navConfig = base.navConfig.map((entry): NavEntry => {
     const saved = savedNav.get(entry.id);
     if (!saved) return entry;
-    return { id: entry.id, label: label(saved['label'], entry.label), visible: saved['visible'] !== false, order: finite(saved['order']) ?? entry.order };
+    // A área Jogos virou Esportes; quem tinha dado outro nome fica com o seu.
+    const renamed = savedVersion < 4 && entry.id === 'jogos' && saved['label'] === 'Jogos';
+    return { id: entry.id, label: renamed ? entry.label : label(saved['label'], entry.label), visible: saved['visible'] !== false, order: finite(saved['order']) ?? entry.order };
   });
 
   const routine = Array.isArray(raw['routine']) && raw['routine'].length === 7
@@ -293,7 +296,7 @@ export function readState(input: unknown): State {
   const plan = strings(raw['weeklyPlan']);
 
   return {
-    version: 3,
+    version: 4,
     nome: text(raw['nome']).trim(),
     routine,
     habits: Array.isArray(raw['habits'])
@@ -336,6 +339,7 @@ export function readState(input: unknown): State {
       enabled: notif['enabled'] !== false,
       leadMinutes: clampLead(finite(notif['leadMinutes'])),
     },
+    canais: mapValues(raw['canais'], (v) => text(v).trim() || null),
   };
 }
 

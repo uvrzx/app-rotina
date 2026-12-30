@@ -168,7 +168,7 @@ h2 { font-size: 19px; font-weight: 600; letter-spacing: -.035em; }
 }
 .row-title { flex: 1; min-width: 0; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; transition: color .2s; & small { display: block; font-weight: 400; letter-spacing: 0; line-height: 1.35; } }
 button.row-title:hover, .row-button:hover .row-title { text-decoration: underline; text-underline-offset: 4px; }
-.row .row-time { width: 46px; color: var(--text); font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; .game & { width: 74px; } }
+.row .row-time { width: 46px; color: var(--text); font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .amount { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; &.is-in { color: var(--blue); } }
 .due { font-size: 13.5px; color: var(--sub); &.is-late { color: var(--rose); font-weight: 600; } }
 .is-late { color: var(--rose); }

@@ -3,6 +3,7 @@ import '@fontsource/allura/latin-400.css';
 import './styles/base.css';
 import './styles/shell.css';
 import './styles/features.css';
+import './styles/sports.css';
 import { Component, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

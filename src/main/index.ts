@@ -17,7 +17,7 @@ const TITLE_BAR = {
   dark: { color: '#00000000', symbolColor: '#fff9f0', height: 44 },
 } as const;
 const CSP = [
-  "default-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data:",
+  "default-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https://a.espncdn.com",
   "connect-src 'self' https://site.api.espn.com", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 

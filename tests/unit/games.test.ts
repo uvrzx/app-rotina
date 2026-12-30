@@ -9,7 +9,7 @@ const espn = (id: string, date: string, extra = {}) => ({
   ] }], ...extra,
 });
 const game = (id: string, start: string, patch: Partial<Game> = {}): Game =>
-  ({ id, team: 'bengals', start, timeKnown: true, home: true, opponent: 'Ravens', competition: 'NFL', score: null, ...patch });
+  ({ id, team: 'bengals', start, timeKnown: true, home: true, opponent: 'Ravens', crest: null, venue: null, comp: 'nfl', competition: 'NFL', score: null, ...patch });
 
 it('converte o calendário da ESPN para o fuso do computador', () => {
   const [g] = parseSchedule('bengals', { events: [espn('1', '2027-01-01T01:15Z')] });
