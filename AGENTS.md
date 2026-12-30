@@ -34,7 +34,7 @@ Se os horários dos jogos divergirem no Windows, rode `set "TZ=America/Cuiaba"` 
 - Na versão 1 (também sem número de versão), preserve os registros e a ordem dos blocos ao acrescentar os novos. Confira com `tests/fixtures/v1.json`.
 - Na versão 2, só renove a ordem de Hoje se ainda for a padrão antiga. Acrescente `treinoHoje` no início dos treinos para quem vem das versões 1 e 2.
 - No navegador, a primeira abertura depois de uma mudança de versão guarda os dados antigos em `rotina2026_v1_antes_da_v{atual}`, uma vez só e sem substituir. É o caminho de volta. Ao subir o número da versão, confira `tests/unit/store.test.ts`.
-- Na versão 3, a atual, respeite inclusive a remoção de blocos. Salvar e abrir de novo deve manter as escolhas da pessoa.
+- Da versão 3 em diante, respeite inclusive a remoção de blocos. Salvar e abrir de novo deve manter as escolhas da pessoa.
 
 **Programa e navegador**
 
