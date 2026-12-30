@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultState } from '../../src/renderer/src/core/state';
 import v1 from '../fixtures/v1.json';
 
 const KEY = 'rotina2026_v1';
-const COPY = `${KEY}_antes_da_v3`;
+const CURRENT = defaultState().version;
+const COPY = `${KEY}_antes_da_v${CURRENT}`;
 let saved: Map<string, string>;
 let setItem: (key: string, value: string) => void;
 
@@ -53,14 +55,14 @@ describe('cópia de antes da migração na versão web', () => {
     expect(notice).toContain('Exporte seus dados');
   });
 
-  it.each([['sem número de versão', undefined, 1], ['da versão 2', 2, 1], ['com versão em texto, lido como versão 1', '3', 1], ['da versão atual', 3, 0]])('dado %s', async (_name, version, copies) => {
+  it.each([['sem número de versão', undefined, 1], ['da versão 2', 2, 1], ['com versão em texto, lido como versão 1', '3', 1], ['da versão anterior', CURRENT - 1, 1], ['da versão atual', CURRENT, 0]])('dado %s', async (_name, version, copies) => {
     saved.set(KEY, JSON.stringify({ ...v1, version }));
     expect((await open()).notice).toBeNull();
     expect([...saved.keys()].filter((key) => key === COPY)).toHaveLength(copies);
   });
 
   it('dado de versão mais nova impede abrir e fica intacto', async () => {
-    const newer = JSON.stringify({ ...v1, version: 4 });
+    const newer = JSON.stringify({ ...v1, version: CURRENT + 1 });
     saved.set(KEY, newer);
     await expect(open()).rejects.toThrow('versão mais nova');
     expect([...saved]).toEqual([[KEY, newer]]);
