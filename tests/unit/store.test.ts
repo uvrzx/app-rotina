@@ -39,7 +39,7 @@ describe('cópia de antes da migração na versão web', () => {
   });
 
   it('não substitui uma cópia que já existe', async () => {
-    saved.set(KEY, JSON.stringify({ ...v1, version: 2 }));
+    saved.set(KEY, JSON.stringify({ ...v1, version: CURRENT - 1 }));
     saved.set(COPY, 'primeira cópia');
     saved.set(`${KEY}_antes_da_v2`, 'cópia da versão 1');
     await open();
@@ -55,7 +55,7 @@ describe('cópia de antes da migração na versão web', () => {
     expect(notice).toContain('Exporte seus dados');
   });
 
-  it.each([['sem número de versão', undefined, 1], ['da versão 2', 2, 1], ['com versão em texto, lido como versão 1', '3', 1], ['da versão anterior', CURRENT - 1, 1], ['da versão atual', CURRENT, 0]])('dado %s', async (_name, version, copies) => {
+  it.each([['sem número de versão', undefined, 1], ['da versão anterior', CURRENT - 1, 1], ['com versão em texto, lido como versão 1', String(CURRENT), 1], ['da versão atual', CURRENT, 0]])('dado %s', async (_name, version, copies) => {
     saved.set(KEY, JSON.stringify({ ...v1, version }));
     expect((await open()).notice).toBeNull();
     expect([...saved.keys()].filter((key) => key === COPY)).toHaveLength(copies);
@@ -68,7 +68,7 @@ describe('cópia de antes da migração na versão web', () => {
     expect([...saved]).toEqual([[KEY, newer]]);
   });
 
-  it.each(['{quebrado', '{"version":4,"outro":true}'])('dado que não é do Rotina ganha cópia e aviso: %s', async (content) => {
+  it.each(['{quebrado', `{"version":${CURRENT + 1},"outro":true}`])('dado que não é do Rotina ganha cópia e aviso: %s', async (content) => {
     saved.set(KEY, content);
     expect((await open()).notice).toContain('não puderam ser lidos');
     expect([...saved].filter(([key]) => key.includes('_ilegivel_')).map(([, value]) => value)).toEqual([content]);
