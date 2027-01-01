@@ -4,11 +4,13 @@ import './styles/base.css';
 import './styles/shell.css';
 import './styles/features.css';
 import './styles/sports.css';
+import './styles/setup.css';
 import { Component, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { applyTheme } from './core/hooks';
-import { exportState, loadStore } from './core/store';
+import { Setup } from './features/inicio/Setup';
+import { applyTheme, useRoute } from './core/hooks';
+import { exportState, isBlank, loadStore, useStore } from './core/store';
 import { toast } from './ui/overlay';
 
 function report(error: unknown): void {
@@ -40,6 +42,12 @@ class Boundary extends Component<{ children: ReactNode }, { message: string | nu
   }
 }
 
+/** Quem ainda não tem dados começa pelo questionário. Ele também abre pelos Ajustes. */
+function Root() {
+  useStore();
+  return useRoute().area === 'boas-vindas' || isBlank() ? <Setup /> : <App />;
+}
+
 window.addEventListener('error', (event) => report(event.error ?? event.message));
 window.addEventListener('unhandledrejection', (event) => report(event.reason));
 applyTheme();
@@ -49,7 +57,7 @@ loadStore((error) => {
   report(error);
   toast('Não foi possível salvar a última alteração. Verifique o espaço em disco.', { tone: 'error' });
 }).then((warning) => {
-  root.render(<StrictMode><Boundary><App /></Boundary></StrictMode>);
+  root.render(<StrictMode><Boundary><Root /></Boundary></StrictMode>);
   if (warning) toast(warning, { tone: 'error' });
 }).catch((error: unknown) => {
   report(error);

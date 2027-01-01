@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { toggleBlock } from '../../src/renderer/src/core/routine';
-import { defaultState } from '../../src/renderer/src/core/state';
+import { oldDefaults } from '../../src/renderer/src/core/state';
 import { clock, describe as describeTarget, onFocusEnd, pauseFocus, prepareFocus, startFocus, suggestion, type FocusTarget } from '../../src/renderer/src/features/foco/focus';
 
 const MONDAY = '2026-12-28';
@@ -10,7 +10,7 @@ const saved = () => JSON.parse(localStorage.getItem('rotina_foco') ?? 'null') as
 beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 11, 28, 18, 0) }); });
 
 it('sugere o bloco de agora e pula os já feitos', () => {
-  const s = defaultState();
+  const s = oldDefaults();
   expect(suggestion(s, new Date())).toEqual(target);
   toggleBlock(s, MONDAY, 'estudo');
   expect(describeTarget(s, target)).toBeUndefined();
@@ -18,7 +18,7 @@ it('sugere o bloco de agora e pula os já feitos', () => {
 });
 
 it('bloco curto usa a própria duração; bloco longo sugere 45 min', () => {
-  const s = defaultState();
+  const s = oldDefaults();
   expect(describeTarget(s, target)).toEqual({ name: 'Estudo', minutes: 60 });
   expect(describeTarget(s, { ...target, id: 'trabalho2' })?.minutes).toBe(45);
 });

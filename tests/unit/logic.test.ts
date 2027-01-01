@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, addMonths, daysBetween, formatDuration, isISODate, mondayOf, monthGrid, relativeDay } from '../../src/renderer/src/core/dates';
 import { balance, balanceHistory, monthTotals, parseMoney, payBill, percentChange, renameCategory, spentByCategory } from '../../src/renderer/src/core/finance';
 import { blockRange, blocksOn, conflictFor, currentAndNext, cycleHabit, habitStreak, periodDates, progressOn, timeByCategory, toggleBlock } from '../../src/renderer/src/core/routine';
-import { defaultState } from '../../src/renderer/src/core/state';
+import { oldDefaults } from '../../src/renderer/src/core/state';
 import { allEntries, effectiveTier, itemsAt, moveTask, setStatus } from '../../src/renderer/src/core/tasks';
 import type { Item, State, Task, Transaction } from '../../src/renderer/src/core/types';
 import { EXERCISES, findExercise } from '../../src/renderer/src/features/fitness/exercises';
 import { lastWorkout, levelOf, MUSCLES, progress, weeklySets } from '../../src/renderer/src/features/fitness/training';
 
 let s: State;
-beforeEach(() => { s = defaultState(); });
+beforeEach(() => { s = oldDefaults(); });
 const task = (id: string, patch: Partial<Task> = {}): Task =>
   ({ id, titulo: id, inicio: null, prazo: null, status: 'a_fazer', tier: 'normal', compartilhada: false, notas: '', ...patch });
 const item = (id: string, patch: Partial<Item> = {}): Item =>

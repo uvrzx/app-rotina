@@ -8,7 +8,7 @@ import type { Overlay } from '../ui/overlay';
 import { PERSONAL_SECTIONS, type AreaId, type State } from '../core/types';
 import { gamesOn, getGames } from '../features/jogos/games';
 
-const ICONS: Record<AreaId, LucideIcon> = {
+export const AREA_ICONS: Record<AreaId, LucideIcon> = {
   hoje: House, rotina: CalendarDays, trabalho: Briefcase, pessoal: Heart,
   financas: Wallet, fitness: Dumbbell, jogos: Trophy, quadro: Layers,
 };
@@ -17,7 +17,7 @@ export interface NavItem { id: string; label: string; icon: LucideIcon; visible:
 
 export function navEntries(state: State): NavItem[] {
   return [
-    ...state.navConfig.map((n) => ({ ...n, icon: ICONS[n.id], custom: false })),
+    ...state.navConfig.map((n) => ({ ...n, icon: AREA_ICONS[n.id], custom: false })),
     ...Object.values(state.customTabs).map((t) => ({ ...t, icon: Folder, visible: true, custom: true })),
   ].sort((a, b) => a.order - b.order);
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { defaultState, readState } from '../../src/renderer/src/core/state';
+import { oldDefaults, readState } from '../../src/renderer/src/core/state';
 import { channelsFor, type Game } from '../../src/renderer/src/features/jogos/games';
 import { cell, compare, groupOf, parseFacts, parseTable, recentForm, recordOf, rowOf, soccerFacts, splitRecord } from '../../src/renderer/src/features/jogos/league';
 import { searchTeams, parseTeams, sameTeam } from '../../src/renderer/src/features/jogos/catalog';
@@ -58,7 +58,7 @@ it('no futebol, tira os números dos resultados da última temporada', () => {
 });
 
 it('diz onde costuma passar: por competição, pelo dia na NFL e pelo que a pessoa escreveu', () => {
-  const s = defaultState();
+  const s = oldDefaults();
   expect(channelsFor(s, { comp: 'eng.1', start: '2026-12-30T19:30Z' })).toEqual(['Disney+', 'ESPN', 'CazéTV']);
   expect(channelsFor(s, { comp: 'nfl', start: '2027-01-01T01:15Z' })[0]).toBe('sportv'); // quinta à noite
   expect(channelsFor(s, { comp: 'nfl', start: '2026-12-29T01:15Z' })[0]).toBe('ESPN'); // segunda à noite
@@ -108,7 +108,7 @@ it('escolhe cores que deixam o texto legível', () => {
 });
 
 it('guarda os times escolhidos e recusa dados fora do formato', () => {
-  const s = defaultState();
+  const s = oldDefaults();
   const old = readState({ ...s, version: 4, times: undefined });
   expect(old.times.map((t) => t.id)).toEqual(['lakers', 'bengals', 'santos', 'man-utd', 'dodgers']);
   expect(readState({ ...s, times: [] }).times).toEqual([]);

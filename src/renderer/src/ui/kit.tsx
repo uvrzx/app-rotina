@@ -93,6 +93,8 @@ export function InlineAdd({ label, placeholder, onAdd, compact }: { label: strin
       onKeyDown={(e) => {
         if (e.key === 'Escape') setOpen(false);
         if (e.key !== 'Enter') return;
+        // Dentro de um formulário, Enter aqui só adiciona.
+        e.preventDefault();
         const text = e.currentTarget.value.trim();
         if (text) { onAdd(text); setOpen(false); }
       }}

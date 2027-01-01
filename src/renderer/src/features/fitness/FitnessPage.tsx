@@ -81,7 +81,7 @@ function Training() {
               look: 'gold',
               body: (
                 <>
-                  <p className="gold-title">{state.weeklyPlan[weekday(today)] ?? 'Descanso'}</p>
+                  <p className="gold-title">{state.weeklyPlan[weekday(today)] || 'Descanso'}</p>
                   {(sportToday?.tag ?? sportTomorrow?.tag) && (
                     <p className="gold-note"><TriangleAlert size={16} /><span>{sportToday?.tag
                       ? <>Hoje tem <b>{TAG_NAMES[sportToday.tag]}</b> às {sportToday.hora_inicio}: deixe pernas pesadas e saltos para outro dia.</>

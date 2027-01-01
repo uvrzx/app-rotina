@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { dueReminders } from '../../src/renderer/src/shell/reminders';
 import { DEFAULT_TEAMS } from '../../src/renderer/src/core/teams';
-import { defaultState } from '../../src/renderer/src/core/state';
+import { oldDefaults } from '../../src/renderer/src/core/state';
 import { clash, gameDay, gameTime, isUpcoming, mergeGames, parseSchedule, type Game } from '../../src/renderer/src/features/jogos/games';
 
 const bengals = DEFAULT_TEAMS.find((t) => t.id === 'bengals')!;
@@ -27,7 +27,7 @@ it('troca jogos remarcados, guarda resultados e não mexe em time que falhou', (
 });
 
 it('avisa conflito com trabalho, mas não com horário livre', () => {
-  const s = defaultState();
+  const s = oldDefaults();
   expect(clash(s, game('a', '2026-12-28T19:00Z'))?.nome).toBe('Trabalho');
   expect(clash(s, game('b', '2026-12-29T00:00Z'))).toBeUndefined();
   expect(clash(s, game('c', '2026-12-28T19:00Z', { timeKnown: false }))).toBeUndefined();
@@ -35,7 +35,7 @@ it('avisa conflito com trabalho, mas não com horário livre', () => {
 });
 
 it('lembra uma vez de blocos, prazos e jogos', () => {
-  const s = defaultState();
+  const s = oldDefaults();
   s.personal.objetivos.push({ id: 'o', texto: 'Matrícula', valor: null, data: '2026-12-28', status: 'a_fazer', compartilhada: false, mensal: false });
   const at = new Date(2026, 11, 28, 12, 2);
   const found = dueReminders(s, at, [], [game('a', '2026-12-28T16:10Z')]);

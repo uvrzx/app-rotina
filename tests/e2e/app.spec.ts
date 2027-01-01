@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
@@ -9,6 +9,9 @@ let dir: string;
 let errors: string[];
 
 async function launch(...flags: string[]): Promise<Page> {
+  return open('.page h1', flags);
+}
+async function open(ready: string, flags: string[] = []): Promise<Page> {
   app = await _electron.launch({
     // Contêiner de CI roda como root, onde o sandbox do Chromium não sobe.
     args: ['.', '--lang=pt-BR', ...flags, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
@@ -16,7 +19,7 @@ async function launch(...flags: string[]): Promise<Page> {
   });
   const page = await app.firstWindow();
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.locator('.page h1').waitFor();
+  await page.locator(ready).waitFor();
   return page;
 }
 /** Fecha como o usuário fecha pelo menu "Sair". */
@@ -29,7 +32,12 @@ async function quit() {
 const saved = () => JSON.parse(readFileSync(join(dir, 'rotina.json'), 'utf8')) as { workTasks: unknown[]; finance: { contas: { data: string }[] } };
 const go = (page: Page, route: string) => page.evaluate((r) => { location.hash = r; }, route);
 
-test.beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'rotina-e2e-')); errors = []; });
+test.beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'rotina-e2e-'));
+  errors = [];
+  // Quem já usava o programa: sem dados, ele abriria no questionário inicial.
+  writeFileSync(join(dir, 'rotina.json'), JSON.stringify({ version: 4, navConfig: [] }));
+});
 test.afterEach(async () => { await app?.close(); app = undefined; expect(errors).toEqual([]); });
 
 test('cria, edita, arrasta, desfaz e lembra de tudo depois de fechar', async () => {
@@ -116,7 +124,8 @@ test('personaliza os blocos: mover, redimensionar, remover e adicionar', async (
   await page.keyboard.press('ArrowRight');
   await expect(jogos).toHaveAttribute('style', /--span: ?7/);
   // O vizinho desliza por cima da alça enquanto se acomoda.
-  const settled = () => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.id === 'flip').map((a) => a.finished)));
+  // allSettled: um deslize que outro substituiu é cancelado, e isso também é acomodar.
+  const settled = () => page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.id === 'flip').map((a) => a.finished)));
   await settled();
   const edge = await jogos.locator('.block-resize').boundingBox();
   if (!edge) throw new Error('alça fora da tela');
@@ -370,6 +379,103 @@ test('times: procura, adiciona, edita, reordena, remove com desfazer e lembra de
     await expect(dialog()).toHaveCount(0);
   }
   await expect(page.locator('.stage-empty')).toContainText('Quais times você acompanha?');
+});
+
+test('primeira vez: o questionário monta o programa e não volta depois', async () => {
+  rmSync(join(dir, 'rotina.json'));
+  let page = await open('.setup');
+  await app?.context().route('https://site.api.espn.com/**', (route) => route.abort());
+  const next = () => page.getByRole('button', { name: 'Continuar' }).click();
+  const pick = (...names: string[]) => names.reduce((done, name) => done.then(() => page.getByRole('button', { name, exact: true }).click()), Promise.resolve());
+
+  // Recarregar no meio não deixa passar para o programa vazio.
+  await page.evaluate(() => { location.hash = 'hoje'; });
+  await expect(page.locator('.setup')).toBeVisible();
+
+  await page.getByLabel('Seu nome ou apelido').fill('Ana');
+  await next();
+  await page.getByRole('button', { name: /^Fitness/ }).click();
+  await page.getByRole('button', { name: /^Esportes/ }).click();
+  await page.getByRole('button', { name: 'Criar outra área' }).click();
+  await page.keyboard.type('Viagem');
+  await page.keyboard.press('Enter');
+  await next();
+
+  await page.getByRole('button', { name: 'Outro compromisso' }).click();
+  await page.keyboard.type('Inglês');
+  await page.keyboard.press('Enter');
+  await next();
+  await expect(page.getByRole('alert')).toHaveText('Escolha os dias de Inglês.');
+  await page.locator('.setup-commitment').last().getByTitle('Terça').click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await next();
+
+  await pick('Ler 10 minutos');
+  await next();
+  await pick('Faculdade');
+  await next();
+  await page.getByLabel('Objetivo 1').fill('Ler 12 livros');
+  await next();
+  await page.getByLabel('Conta 1', { exact: true }).fill('Aluguel');
+  await next();
+  await expect(page.getByRole('alert')).toContainText('nome, valor e um dia');
+  await page.getByLabel('Valor da conta 1').fill('1.200,50');
+  await page.getByLabel('Dia do vencimento da conta 1').fill('10');
+  await next();
+
+  // Treino e times foram pulados, porque essas áreas ficaram de fora.
+  await expect(page.locator('.setup h1')).toHaveText('Tudo pronto, Ana');
+  await page.getByRole('button', { name: 'Começar a usar' }).click();
+  await expect(page.locator('.hero .hand')).toContainText('Ana');
+  const areas = page.locator('.rail-item .rail-label');
+  await expect(areas).toHaveText(['Hoje', 'Rotina', 'Trabalho', 'Pessoal', 'Finanças', 'Quadro Conjunto', 'Viagem', 'Abas', 'Ajustes']);
+  // Não há para onde desfazer: o programa vazio não é um estado da pessoa.
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.hero .hand')).toContainText('Ana');
+  await go(page, 'financas/contas');
+  await expect(page.locator('.page')).toContainText('Aluguel');
+  await go(page, 'trabalho');
+  await expect(page.locator('.subnav li [data-drag-handle]')).toHaveText(['Faculdade']);
+
+  await quit();
+  page = await launch();
+  await expect(page.locator('.hero .hand')).toContainText('Ana');
+});
+
+test('primeira vez: dá para pular ou trazer os dados de outro computador', async () => {
+  rmSync(join(dir, 'rotina.json'));
+  let page = await open('.setup');
+  await page.getByRole('button', { name: 'Configurar depois' }).click();
+  await expect(page.locator('.page h1')).toBeVisible();
+  await go(page, 'rotina/agenda');
+  await expect(page.locator('.page')).toContainText('Acordar');
+  await expect(page.locator('.page')).not.toContainText('Trabalho');
+  await quit();
+
+  for (const name of readdirSync(dir)) if (name.startsWith('rotina') || name === 'backups') rmSync(join(dir, name), { recursive: true });
+  page = await open('.setup');
+  await page.locator('input[type=file]').setInputFiles(V1);
+  await expect(page.locator('.rail')).toContainText('Vida');
+});
+
+test('refazer o questionário mantém a rotina e os registros, e dá para desfazer', async () => {
+  writeFileSync(join(dir, 'rotina.json'), readFileSync(V1));
+  const page = await launch();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('button', { name: 'Refazer' }).click();
+  await page.getByLabel('Seu nome ou apelido').fill('Bia');
+  const next = () => page.getByRole('button', { name: 'Continuar' }).click();
+  await next();
+  await page.getByRole('button', { name: /^Fitness/ }).click();
+  await next();
+  await expect(page.getByLabel('Manter a rotina que já tenho')).toBeChecked();
+  while (await page.getByRole('button', { name: 'Continuar' }).count()) await next();
+  await page.getByRole('button', { name: 'Aplicar respostas' }).click();
+  await expect(page.locator('.hero .hand')).toContainText('Bia');
+  await expect(page.locator('.rail')).not.toContainText('Fitness');
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(page.locator('.rail')).toContainText('Fitness');
+  await expect.poll(() => saved().workTasks.length).toBe((JSON.parse(readFileSync(V1, 'utf8')) as { workTasks: unknown[] }).workTasks.length);
 });
 
 test('a tela pode se recarregar, mas não sair do programa', async () => {

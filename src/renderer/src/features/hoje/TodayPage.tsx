@@ -14,11 +14,11 @@ import { changeStatus, open, openRef } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
 import { completeTarget, pauseFocus, sameTarget, startFocus, useFocus, type FocusTarget } from '../foco/focus';
 import { FocusPanel } from '../foco/FocusPanel';
+import { greeting } from './greeting';
 import { channelsFor, clash, gameDay, gamesOn, gameTime, isUpcoming, useGames, versus, type Game } from '../jogos/games';
 import { BlockRow } from '../rotina/BlockRow';
 import { Due } from '../tarefas/views';
 
-const greeting = (hour: number) => (hour < 5 ? 'Boa noite,' : hour < 12 ? 'Bom dia,' : hour < 18 ? 'Boa tarde,' : 'Boa noite,');
 
 /** Barra do dia: cada parte é um bloco, do tamanho da duração, com a hora atual marcada. */
 function DayBar({ state, today, minutes, games }: { state: State; today: ISODate; minutes: number; games: Game[] }) {

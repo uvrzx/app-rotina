@@ -1,10 +1,10 @@
-import { Download, FolderOpen, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { Download, FolderOpen, ListChecks, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Bridge, ThemeChoice } from '../../../shared/bridge';
-import { applyTheme, themeChoice } from '../core/hooks';
+import { applyTheme, go, themeChoice } from '../core/hooks';
 import { clampLead } from '../core/state';
 import { exportState, importState, update, useStore } from '../core/store';
-import { Button, Dialog, Input, Segmented, Toggle } from '../ui/kit';
+import { Button, closeDialog, Dialog, Input, Segmented, Toggle } from '../ui/kit';
 import { toast } from '../ui/overlay';
 
 function Row({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) {
@@ -71,6 +71,9 @@ export function SettingsDialog() {
           <Row title="Continuar aberto ao fechar a janela" hint="Os lembretes seguem funcionando. Para sair de vez, use o ícone perto do relógio."><Toggle checked={program.closeToTray} onChange={(closeToTray) => void saveProgram({ closeToTray })}>{program.closeToTray ? 'Sim' : 'Não'}</Toggle></Row>
         </>
       )}
+      <Row title="Questionário inicial" hint="Revê áreas, rotina, hábitos, quadros e times. Nenhum registro é apagado.">
+        <Button onClick={(e) => { closeDialog(e.currentTarget); go('boas-vindas'); }}><ListChecks size={14} />Refazer</Button>
+      </Row>
       <Row title="Seus dados" hint={program ? <>Um arquivo neste computador, com uma cópia por dia dos últimos 30 dias em que você usou o programa.<br /><code>{program.dataDir}</code></> : 'Guardados só neste navegador. Exporte de vez em quando ou use o programa para computador.'}>
         <Button onClick={exportState}><Download size={14} />Exportar</Button>
         <Button onClick={() => file.current?.click()}><Upload size={14} />Importar</Button>

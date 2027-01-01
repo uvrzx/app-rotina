@@ -12,6 +12,9 @@ const WEB_KEY = 'rotina2026_v1';
 const HISTORY_LIMIT = 20;
 
 let state: State = defaultState();
+/** Ninguém usou o programa aqui ainda: não há nada salvo nem editado. */
+let blank = true;
+export const isBlank = (): boolean => blank;
 const past: State[] = [];
 const listeners = new Set<() => void>();
 let onSaveError: (error: unknown) => void = () => undefined;
@@ -36,6 +39,7 @@ async function persist(): Promise<void> {
 }
 
 function commit(next: State): void {
+  blank = false;
   state = next;
   emit();
   void persist();
@@ -55,7 +59,8 @@ export function undo(): boolean {
 }
 
 function replaceState(next: State): void {
-  past.push(state);
+  // A primeira gravação não tem passado: desfazer não pode voltar ao programa vazio.
+  if (!blank) past.push(state);
   if (past.length > HISTORY_LIMIT) past.shift();
   commit(next);
 }
@@ -65,7 +70,7 @@ export async function loadStore(reportSaveError: (error: unknown) => void): Prom
   onSaveError = reportSaveError;
   if (window.rotina) {
     const { json, recoveredFrom } = await window.rotina.load();
-    if (json) state = readState(JSON.parse(json));
+    if (json) { state = readState(JSON.parse(json)); blank = false; }
     return recoveredFrom && `O arquivo de dados faltava ou estava danificado. Recuperado de: ${recoveredFrom}.`;
   }
 
@@ -74,6 +79,7 @@ export async function loadStore(reportSaveError: (error: unknown) => void): Prom
     // Outra aba salvou: fica valendo o estado mais recente.
     if (event.key !== WEB_KEY || !event.newValue) return;
     state = readState(JSON.parse(event.newValue));
+    blank = false;
     past.length = 0;
     emit();
   });
@@ -83,6 +89,7 @@ export async function loadStore(reportSaveError: (error: unknown) => void): Prom
     const parsed: unknown = JSON.parse(saved);
     version = versionOf(parsed);
     state = readState(parsed);
+    blank = false;
   } catch (error) {
     // Começar do zero faria a primeira edição gravar por cima dos dados mais novos.
     if (error instanceof NewerVersionError) throw error;

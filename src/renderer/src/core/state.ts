@@ -40,7 +40,8 @@ const AREA_LABELS: Record<(typeof AREAS)[number], string> = {
 const block = (id: string, hora_inicio: string, hora_fim: string | null, nome: string, tag: RoutineBlock['tag'] = null): RoutineBlock =>
   ({ id, hora_inicio, hora_fim, nome, tag });
 
-function defaultRoutine(): RoutineBlock[][] {
+/** Rotina das versões 1 a 4. A versão 1 nem a gravava, e o histórico dela aponta para estes ids. */
+function oldRoutine(): RoutineBlock[][] {
   const weekdayWith = (...evening: RoutineBlock[]) => [
     block('acordar', '08:00', '09:00', 'Acordar'),
     block('treino', '09:00', '10:00', 'Treino', 'treino'),
@@ -75,37 +76,20 @@ function defaultRoutine(): RoutineBlock[][] {
   ];
 }
 
+/** Começo de quem nunca usou o programa: nada que seja de outra pessoa. O questionário inicial preenche o resto. */
 export function defaultState(): State {
   return {
     version: 5,
     nome: '',
-    routine: defaultRoutine(),
-    habits: [
-      { id: 'agua', nome: 'Água antes do celular', porque: 'fisiológico' },
-      { id: 'alongamento', nome: 'Alongamento', porque: 'mobilidade' },
-      { id: 'sem-tela-cama', nome: 'Sem tela na cama', porque: 'sono' },
-      { id: 'leitura', nome: 'Leitura 10min', porque: 'mente' },
-      { id: 'gratidao', nome: '3 coisas boas do dia', porque: 'mental' },
-    ],
-    weeklyPlan: [
-      'Descanso ativo/mobilidade + Vôlei à noite',
-      'Push A: peito/ombro/tríceps + core (volume moderado)',
-      'Pull A: costas/bíceps + lombar + mobilidade de ombro/quadril',
-      'Mobilidade leve + Vôlei à noite (sem treino de força pesado)',
-      'Pernas + explosão/pliometria moderada',
-      'Ativação leve (mobilidade + saltos submáximos) + Futsal à noite',
-      'Full body leve (push + pull + core, volume reduzido) + flexibilidade',
-    ],
+    routine: Array.from({ length: 7 }, () => []),
+    habits: [],
+    weeklyPlan: Array<string>(7).fill('Descanso'),
     routineCompletion: {},
     habitLog: {},
-    workBoards: [
-      { id: 'projeto-yt', nome: 'Projeto Yt' },
-      { id: 'imobiliaria', nome: 'Imobiliária' },
-      { id: 'prospeccao-ativa', nome: 'Prospecção Ativa' },
-    ],
+    workBoards: [{ id: 'geral', nome: 'Geral' }],
     workTasks: [],
     pessoalLabels: { diario: 'Diário', objetivos: 'Objetivos', wishlist: 'Wish List', residencial: 'Residencial', veiculos: 'Veículos' },
-    uiLabels: {},
+    uiLabels: { cardGatos: 'Cuidados com os Pets' },
     personal: {
       alimentacao: [], hidratacao: [], atividade: [], cuidados: [], estudos: [],
       objetivos: [], wishlist: [], veiculos: [],
@@ -124,8 +108,39 @@ export function defaultState(): State {
     blockLayout: Object.fromEntries(Object.entries(BLOCKS).map(([ctx, blocks]) => [ctx, Object.keys(blocks)])),
     blockSizes: {},
     notif: { enabled: true, leadMinutes: 15 },
-    times: structuredClone(DEFAULT_TEAMS),
+    times: [],
     canais: {},
+  };
+}
+
+/** Padrões das versões 1 a 4. Completam o que aquelas versões não gravavam; ninguém novo começa por aqui. */
+export function oldDefaults(): State {
+  return {
+    ...defaultState(),
+    routine: oldRoutine(),
+    habits: [
+      { id: 'agua', nome: 'Água antes do celular', porque: 'fisiológico' },
+      { id: 'alongamento', nome: 'Alongamento', porque: 'mobilidade' },
+      { id: 'sem-tela-cama', nome: 'Sem tela na cama', porque: 'sono' },
+      { id: 'leitura', nome: 'Leitura 10min', porque: 'mente' },
+      { id: 'gratidao', nome: '3 coisas boas do dia', porque: 'mental' },
+    ],
+    weeklyPlan: [
+      'Descanso ativo/mobilidade + Vôlei à noite',
+      'Push A: peito/ombro/tríceps + core (volume moderado)',
+      'Pull A: costas/bíceps + lombar + mobilidade de ombro/quadril',
+      'Mobilidade leve + Vôlei à noite (sem treino de força pesado)',
+      'Pernas + explosão/pliometria moderada',
+      'Ativação leve (mobilidade + saltos submáximos) + Futsal à noite',
+      'Full body leve (push + pull + core, volume reduzido) + flexibilidade',
+    ],
+    workBoards: [
+      { id: 'projeto-yt', nome: 'Projeto Yt' },
+      { id: 'imobiliaria', nome: 'Imobiliária' },
+      { id: 'prospeccao-ativa', nome: 'Prospecção Ativa' },
+    ],
+    uiLabels: {},
+    times: structuredClone(DEFAULT_TEAMS),
   };
 }
 
@@ -275,8 +290,8 @@ export function readState(input: unknown): State {
   if (!isDict(input) || !['workTasks', 'personal', 'habitLog', 'navConfig'].some((key) => key in raw)) {
     throw new TypeError('Este arquivo não é um backup do Rotina.');
   }
-  const base = defaultState();
   const savedVersion = versionOf(raw);
+  const base = savedVersion < 5 ? oldDefaults() : defaultState();
   if (savedVersion > base.version) throw new NewerVersionError('Estes dados são de uma versão mais nova do Rotina. Atualize o programa.');
   const personal = dict(raw['personal']);
   const finance = dict(raw['finance']);
