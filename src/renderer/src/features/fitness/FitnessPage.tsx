@@ -13,6 +13,9 @@ import { act, open } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
 import { BodyMap } from './BodyMap';
 import { EXERCISES, KIND_NAMES, type Exercise, type ExerciseKind } from './exercises';
+import { presetFor, unitOf } from '../treino/plan';
+import { MyPlans, Paths, TodayPlan } from '../treino/Plans';
+import { Figure } from '../treino/Figure';
 import { exerciseNames, LEVEL_NAMES, levelOf, MUSCLES, progress, WEEKLY_TARGET, weeklySets, type Level } from './training';
 
 const LEVEL_HUES: Record<Level, Hue> = { nada: 'plain', pouco: 'violet', quase: 'violet', ideal: 'violet', acima: 'gold' };
@@ -24,7 +27,7 @@ export const MEASURE_NAMES: Record<Measure, { nome: string; unidade: string }> =
 };
 
 export const describeWorkout = (w: Workout): string => [
-  w.series && w.reps ? `${w.series} x ${w.reps}` : w.series ? `${w.series} séries` : w.reps ? `${w.reps} reps` : null,
+  w.valores && w.valores.length > 1 ? `${w.valores.join(' · ')}${unitOf(presetFor(w.exercicio).tipo)}` : w.series && w.reps ? `${w.series} x ${w.reps}` : w.series ? `${w.series} séries` : w.reps ? `${w.reps} reps` : null,
   w.carga ? `${number(w.carga)} kg` : 'peso do corpo',
 ].filter(Boolean).join(', ');
 
@@ -33,12 +36,15 @@ export const MusclePills = ({ primary, secondary }: { primary: string[]; seconda
 );
 
 function ExerciseCard({ exercise }: { exercise: Exercise }) {
+  // Só anima a figura de quem está aberto.
+  const [shown, setShown] = useState(false);
   return (
-    <details className="exercise">
+    <details className="exercise" onToggle={(e) => setShown(e.currentTarget.open)}>
       <summary>
         <span className="row-title">{exercise.nome}<small>{exercise.dose}</small></span>
         <MusclePills {...exercise} />
       </summary>
+      {shown && exercise.figura && <Figure id={exercise.figura} live />}
       <p>{exercise.efeito}</p>
       {exercise.progressao && <ol className="progression">{exercise.progressao.map((step) => <li key={step}>{step}</li>)}</ol>}
       {exercise.tipo !== 'mobilidade' && <Button onClick={() => open({ type: 'workout', exercicio: exercise.nome })}><Plus size={14} />Registrar</Button>}
@@ -81,16 +87,18 @@ function Training() {
               look: 'gold',
               body: (
                 <>
-                  <p className="gold-title">{state.weeklyPlan[weekday(today)] || 'Descanso'}</p>
+                  {state.fitness.planos.length ? <TodayPlan state={state} /> : <p className="gold-title">{state.weeklyPlan[weekday(today)] || 'Descanso'}</p>}
                   {(sportToday?.tag ?? sportTomorrow?.tag) && (
                     <p className="gold-note"><TriangleAlert size={16} /><span>{sportToday?.tag
                       ? <>Hoje tem <b>{TAG_NAMES[sportToday.tag]}</b> às {sportToday.hora_inicio}: deixe pernas pesadas e saltos para outro dia.</>
                       : <>Amanhã tem <b>{sportTomorrow?.tag && TAG_NAMES[sportTomorrow.tag]}</b>: pegue leve nas pernas para chegar inteiro.</>}</span></p>
                   )}
-                  <div className="gold-actions"><Button variant="ink" onClick={() => open({ type: 'workout' })}><Plus size={17} />Registrar treino</Button></div>
+                  <div className="gold-actions">{state.fitness.planos.length ? <button type="button" className="link-ink" onClick={() => open({ type: 'workout' })}>Registrar um exercício avulso</button> : <Button variant="ink" onClick={() => open({ type: 'workout' })}><Plus size={17} />Registrar treino</Button>}</div>
                 </>
               ),
             },
+            meusTreinos: { body: <MyPlans /> },
+            caminhos: { sub: 'Marque o que já conquistou.', body: <Paths /> },
             avatarCorpo: {
               aside: <Segmented label="Semana" value={week} onChange={setWeek} options={[{ id: 'atual', label: 'Esta semana' }, { id: 'passada', label: 'Passada' }]} />,
               body: (

@@ -21,6 +21,7 @@ function commands(state: State, query: string): Command[] {
   const actions: Command[] = [
     { id: 'transacao', icon: Wallet, label: 'Registrar receita ou despesa', run: () => open({ type: 'transaction', id: null }) },
     { id: 'treino', icon: Dumbbell, label: 'Registrar treino', run: () => open({ type: 'workout' }) },
+    ...state.fitness.planos.map((p): Command => ({ id: `treinar-${p.id}`, icon: Dumbbell, label: `Treinar: ${p.nome}`, run: () => go(`treinar/${p.id}`) })),
     { id: 'foco', icon: Timer, label: 'Modo foco', run: () => go('hoje/foco') },
     { id: 'time', icon: Trophy, label: 'Adicionar time', run: () => open({ type: 'teams' }) },
     { id: 'ajustes', icon: Settings, label: 'Abrir ajustes', run: () => open({ type: 'settings' }) },

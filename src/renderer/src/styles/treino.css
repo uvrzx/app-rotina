@@ -1,0 +1,103 @@
+/* ---------- figuras: o boneco do app de calistenia, nas cores do programa ---------- */
+.figure {
+  display: block; width: 100%; height: 100%; overflow: visible;
+  & * { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  & .leg { stroke: var(--text); stroke-width: 11; } & .far { stroke: var(--faint); stroke-width: 10; } & .arm { stroke: var(--violet-fill); stroke-width: 11; }
+  & .head { fill: var(--text); } & .prop { stroke: var(--line-strong); stroke-width: 5; } & .prop-fill { fill: var(--line-strong); }
+}
+.exercise .figure { width: 150px; height: 150px; float: right; margin: 0 6px 12px 18px; }
+
+/* ---------- player: lido de longe, com uma ação por vez ---------- */
+.treino { display: grid; height: 100dvh; grid-template: "bar bar" 76px "stage queue" minmax(0, 1fr) "foot queue" auto / minmax(0, 1fr) 340px; container: treino / size; }
+.treino-bar {
+  grid-area: bar; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 28px; padding: 0 28px; border-bottom: 1px solid var(--line); -webkit-app-region: drag;
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 24px);
+  & :is(button, a) { -webkit-app-region: no-drag; }
+  & .brand { font-size: 20px; letter-spacing: -.04em; & > span { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+  & > div { display: flex; align-items: center; gap: 8px; &:nth-child(2) { display: grid; gap: 7px; } }
+}
+/* Embaixo ficam os botões da série: os avisos sobem. */
+:root:has(.treino) .toasts { inset: 92px 0 auto; }
+.treino-progress { display: flex; gap: 4px; max-width: 560px; & i { flex: 1; height: 6px; border-radius: 6px; background: var(--track); overflow: hidden; &[data-skipped] { opacity: .4; } } & u { display: block; height: 100%; border-radius: inherit; background: var(--gold-fill); transition: width .4s var(--ease); } }
+
+.treino-stage { grid-area: stage; min-height: 0; overflow: hidden; padding: 20px 20px 8px 28px; transition: opacity .3s; &.is-paused { opacity: .4; } }
+.treino-do {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 24px; height: 100%; padding: 0 12px; animation: enter .35s var(--ease);
+  & h1 { font-size: clamp(38px, 5.4cqw, 78px); font-weight: 700; letter-spacing: -.06em; line-height: .98; text-wrap: balance; margin: 14px 0 20px; }
+  & .figure { max-height: 62cqh; }
+  & .sub { margin-top: 12px; font-size: 16px; max-width: 46ch; & b { color: var(--text); font-variant-numeric: tabular-nums; } }
+}
+.treino-set { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; color: var(--sub); & b { padding: 7px 18px; border-radius: 30px; background: var(--gold-fill); color: var(--ink); font-weight: 700; } }
+.treino-cue { font-size: clamp(20px, 2cqw, 27px); font-weight: 500; line-height: 1.32; letter-spacing: -.02em; max-width: 27ch; text-wrap: pretty; }
+
+/* O painel enche e esvazia com o tempo; os números invertem na linha do nível. */
+.tank {
+  --tank: var(--violet-fill); position: relative; height: 100%; border-radius: 32px; overflow: hidden; background: color-mix(in oklab, var(--tank) 11%, var(--surface)); animation: enter .3s var(--ease);
+  &[data-phase="correr"] { --tank: var(--gold-fill); } &[data-phase="preparar"] { --tank: var(--blue-fill); }
+  & > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; font-size: clamp(18px, 2cqw, 25px); font-weight: 600; letter-spacing: -.02em; }
+  & strong { font-size: min(44cqh, 30cqw); font-weight: 700; letter-spacing: -.055em; line-height: .86; }
+  & p { max-width: 34ch; & b { display: block; font-size: 1.25em; font-weight: 700; letter-spacing: -.04em; } }
+  & .figure { position: absolute; right: 26px; bottom: 22px; width: 17cqw; height: 24cqh; }
+}
+.tank-fill { background: var(--tank); color: var(--ink); transition: clip-path .25s linear; & .figure { & .leg, & .arm { stroke: var(--ink); } & .head { fill: var(--ink); } & .far, & .prop { stroke: color-mix(in srgb, var(--ink) 45%, var(--tank)); } & .prop-fill { fill: color-mix(in srgb, var(--ink) 45%, var(--tank)); } } }
+
+.treino-foot {
+  grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; min-height: 104px; padding: 14px 20px 24px 28px;
+  & .btn { min-height: 56px; padding-inline: 24px; border-radius: 30px; font-size: 16px; } & .btn-primary { min-height: 64px; padding-inline: 32px; font-size: 19px; }
+  & kbd { margin-left: 4px; padding: 3px 9px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); font: inherit; font-size: 12px; font-weight: 600; opacity: .75; }
+}
+.treino-count { display: flex; align-items: center; gap: 12px; margin-right: 6px; & .disc { width: 60px; height: 60px; } & strong { min-width: 104px; text-align: center; font-size: 62px; font-weight: 700; letter-spacing: -.05em; line-height: 1; } }
+.treino-load { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--sub); font-size: 14px; & .input { width: 78px; text-align: center; color: var(--text); } }
+.treino-fix { display: flex; align-items: center; gap: 11px; margin-right: auto; font-weight: 600; & > span { max-width: 130px; line-height: 1.2; color: var(--sub); } & b { color: var(--gold); } & strong { min-width: 46px; text-align: center; font-size: 32px; } }
+
+.treino-queue {
+  grid-area: queue; min-height: 0; overflow-y: auto; padding: 18px 22px 24px 18px; border-left: 1px solid var(--line);
+  & li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 58px; padding: 9px 14px; border-radius: 17px; font-weight: 600; line-height: 1.25; transition: background .15s; & small { display: block; font-weight: 400; font-variant-numeric: tabular-nums; } &:hover { background: var(--hover); } &[aria-current] { background: color-mix(in srgb, var(--gold-fill) 13%, transparent); color: var(--gold); } &[data-done] { color: var(--sub); & svg { color: var(--gold); } } &[data-skipped] { opacity: .5; } }
+}
+.treino-moves { display: grid; justify-items: start; gap: 2px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); & .btn { max-width: 100%; white-space: normal; text-align: left; } }
+
+/* ---------- antes e depois ---------- */
+.treino-start {
+  grid-column: 1 / -1; grid-row: 2 / -1; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); align-items: start; gap: 40px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 34px 36px 48px;
+  & h1 { font-size: clamp(38px, 4.6cqw, 62px); font-weight: 700; letter-spacing: -.06em; line-height: 1; text-wrap: balance; } & .notice { margin-top: 18px; }
+  & ol { display: grid; } & li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); font-weight: 600; & small { display: block; font-weight: 400; font-variant-numeric: tabular-nums; } & .num { white-space: nowrap; color: var(--sub); } &[data-focus] > span { color: var(--gold); } }
+}
+.treino-time { display: flex; align-items: baseline; gap: 14px; margin-top: 14px; color: var(--sub); font-size: 17px; & > b { font-size: 34px; color: var(--gold); letter-spacing: -.04em; } & span b { font-size: inherit; color: var(--text); } }
+.treino-options { margin: 22px 0 26px; & > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: 74px; padding: 12px 0; border-top: 1px solid var(--line); } & > div > span { flex: 1 1 220px; } & b { font-weight: 600; } & small { display: block; } }
+.treino-go { min-height: 62px; padding-inline: 38px; border-radius: 32px; font-size: 19px; }
+.treino-cover { height: 210px; margin-bottom: 10px; }
+.treino-done {
+  grid-column: 1 / -1; grid-row: 2 / -1; overflow-y: auto; width: 100%; max-width: 780px; margin: 0 auto; padding: 30px 32px 48px; display: grid; gap: 14px; justify-items: start; align-content: start;
+  & h1 { font-size: clamp(38px, 5cqw, 60px); font-weight: 700; letter-spacing: -.06em; line-height: 1; } & h2 { margin-top: 12px; } & textarea { min-height: 74px; }
+  & ul { width: 100%; padding-block: 8px; } & li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); font-weight: 600; &:first-child { border-top: 0; } }
+}
+.treino-facts { display: flex; flex-wrap: wrap; gap: 14px 46px; margin: 8px 0; & p { color: var(--sub); } & strong { display: block; font-size: 52px; font-weight: 700; letter-spacing: -.05em; line-height: 1.05; color: var(--text); } & small { display: block; } }
+.treino-good { padding: 13px 18px; border-radius: 18px; background: color-mix(in srgb, var(--gold-fill) 13%, transparent); & b { color: var(--gold); } }
+.treino-chip { padding-left: 14px; gap: 9px; color: var(--gold); background: color-mix(in srgb, var(--gold-fill) 14%, transparent); font-weight: 600; font-size: 14px; & span { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+
+/* ---------- meus treinos, editor e caminhos ---------- */
+.link-ink { min-height: 42px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.plan-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); & .toggle { white-space: normal; } }
+.template-program { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 12px; padding: 20px 22px; border-radius: 22px; background: linear-gradient(110deg, #ffdd8f, #ffc45d); color: var(--ink); & b { font-size: 18px; letter-spacing: -.03em; } & p { margin-top: 5px; font-size: 14px; max-width: 50ch; } }
+.plan-list { display: grid; gap: 9px; &:empty { display: none; } }
+.plan-exercise { display: grid; gap: 9px; padding: 9px 12px 13px; border-radius: 20px; background: var(--disc); & > div:first-child { display: flex; align-items: center; gap: 4px; & b { flex: 1; font-weight: 600; } & small { color: var(--gold); } } }
+.plan-numbers { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 8px; & label { flex: 0 0 72px; &:has(select) { flex: 1 1 130px; } &:last-child { flex-basis: 96px; } display: grid; gap: 4px; font-size: 13px; color: var(--sub); } & .input { width: 100%; min-height: 38px; padding-inline: 10px; color: var(--text); } }
+.plan-exercise .setup-chips { padding-left: 8px; & .setup-chip { min-height: 38px; font-size: 13.5px; } }
+.plan-add { display: flex; gap: 9px; & .input { flex: 1; } }
+.paths { margin-top: 12px; & li { display: flex; align-items: center; gap: 15px; padding: 9px 0; border-top: 1px solid var(--line); &:first-child { border-top: 0; } &:not([data-now]) .figure { opacity: .55; } &[data-done] > span { color: var(--sub); } } & .figure { width: 62px; height: 62px; flex-shrink: 0; } & li > span { flex: 1; font-weight: 600; & small { display: block; font-weight: 400; } } & [data-now] > span { color: var(--gold); } }
+
+@container treino (max-width: 940px) {
+  .treino-queue { display: none; }
+  .treino-stage, .treino-foot { grid-column: 1 / -1; }
+  .treino-start { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+@media (max-width: 640px) {
+  .treino-bar { gap: 10px; padding-inline: 14px; grid-template-columns: minmax(0, 1fr) auto; & .brand > span { display: none; } & > div:nth-child(2) small { display: none; } & .brand { display: none; } }
+  .treino-stage { padding: 12px 14px 4px; }
+  .treino-do { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 8px; & .figure { order: -1; max-height: 30cqh; } & .sub { display: none; } }
+  .tank { & strong { font-size: 46cqw; &[data-long] { font-size: 34cqw; } } & .figure { width: 24cqw; height: 15cqh; right: 16px; bottom: 14px; } }
+  .treino-foot { padding: 10px 14px 20px; justify-content: center; & .btn-primary { flex: 1 1 100%; } & kbd { display: none; } }
+  .treino-load { margin: 0; } .treino-fix { margin: 0; }
+  .treino-start, .treino-done { padding: 20px 18px 40px; }
+  .template-program { flex-direction: column; align-items: flex-start; }
+}

@@ -7,6 +7,7 @@ import { clearFocus, completeTarget, describe, onFocusEnd, useFocus } from './fe
 import { TodayPage } from './features/hoje/TodayPage';
 import { GamesPage } from './features/jogos/GamesPage';
 import { refreshGames } from './features/jogos/games';
+import { PlayerPage } from './features/treino/PlayerPage';
 import { PersonalPage } from './features/pessoal/PersonalPage';
 import { RoutinePage } from './features/rotina/RoutinePage';
 import { CustomPage } from './features/tarefas/CustomPage';
@@ -61,6 +62,9 @@ export function App() {
   }, []);
   // O alvo foi concluído ou excluído por outra tela: não sobra o que cronometrar.
   useEffect(() => { if (focus && !describe(state, focus.target)) clearFocus(); }, [focus, state]);
+
+  // O treino ocupa a tela toda, mas os lembretes e as janelas continuam.
+  if (area === 'treinar') return <><PlayerPage sub={sub} /><Overlays /><Toasts /></>;
 
   const custom = state.customTabs[area];
   const Builtin = area in PAGES ? PAGES[area as keyof typeof PAGES] : TodayPage;

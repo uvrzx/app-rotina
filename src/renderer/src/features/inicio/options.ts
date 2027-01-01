@@ -4,7 +4,7 @@ export const AREA_OPTIONS: { id: AreaId; text: string }[] = [
   { id: 'trabalho', text: 'Quadros de tarefas com prazo, prioridade e calendário' },
   { id: 'pessoal', text: 'Objetivos, casa, veículo e cuidados do dia' },
   { id: 'financas', text: 'Saldo, contas do mês e orçamento' },
-  { id: 'fitness', text: 'Treinos, cargas, músculos e medidas' },
+  { id: 'fitness', text: 'Treino guiado, cargas, músculos e medidas' },
   { id: 'jogos', text: 'Seus times: tabela, jogos e onde passa' },
   { id: 'quadro', text: 'O que você divide com outra pessoa, em um só lugar' },
 ];

@@ -48,9 +48,55 @@ export interface Workout {
   reps: number | null;
   /** null = peso do corpo */
   carga: number | null;
+  /** O que saiu em cada série, quando veio do treino guiado. `reps` guarda a melhor. */
+  valores: number[] | null;
+  /** Sessão guiada que gerou o registro. */
+  sessao: string | null;
   data: ISODate;
   primary: string[];
   secondary: string[];
+}
+export const SET_KINDS = ['reps', 'isometria', 'tempo'] as const;
+/** reps conta repetições; isometria conta segundos até soltar; tempo só passa, como no alongamento. */
+export type SetKind = (typeof SET_KINDS)[number];
+export interface PlanExercise {
+  id: string;
+  nome: string;
+  tipo: SetKind;
+  series: number;
+  /** Faixa de repetições ou segundos por série. Em "tempo" vale o `max`. */
+  min: number;
+  max: number;
+  /** Segundos depois de cada série. */
+  descanso: number;
+  /** Faz um lado e depois o outro. */
+  lados: boolean;
+  aquecimento: boolean;
+  /** Quando completa todas as séries, a mais baixa sobe 1 na vez seguinte. */
+  linear: boolean;
+  /** Na semana leve vira uma série só, no máximo. */
+  teste: boolean;
+}
+export interface TrainingPlan {
+  id: string;
+  nome: string;
+  /** Dias da semana, 0 = domingo. */
+  dias: number[];
+  /** O exercício principal: nunca é cortado nem alternado. */
+  foco: string | null;
+  exercicios: PlanExercise[];
+}
+export const FEELINGS = ['leve', 'no ponto', 'pesado'] as const;
+export interface TrainingSession {
+  id: string;
+  plano: string;
+  nome: string;
+  data: ISODate;
+  minutos: number;
+  previsto: number;
+  sensacao: (typeof FEELINGS)[number] | null;
+  dores: string[];
+  nota: string;
 }
 export const MEASURES = ['peso', 'cintura', 'peito', 'braco', 'coxa'] as const;
 export type Measure = (typeof MEASURES)[number];
@@ -96,7 +142,7 @@ export const PERSONAL_SECTIONS = ['diario', 'objetivos', 'wishlist', 'residencia
 export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
 
 export interface State {
-  version: 5;
+  version: 6;
   /** Como a pessoa quer ser chamada; vazio até ela dizer. */
   nome: string;
   /** Blocos por dia da semana, 0 = domingo. */
@@ -115,7 +161,16 @@ export interface State {
     residencial: Record<(typeof HOME_LISTS)[number], Item[]>;
     customLists: Record<string, { id: string; label: string; order: number; items: Item[] }>;
   } & Record<(typeof DAILY_LISTS)[number] | 'objetivos' | 'wishlist' | 'veiculos', Item[]>;
-  fitness: { workouts: Workout[]; medidas: BodyEntry[] };
+  fitness: {
+    workouts: Workout[];
+    medidas: BodyEntry[];
+    planos: TrainingPlan[];
+    sessoes: TrainingSession[];
+    /** Etapas conquistadas nos caminhos de habilidade. */
+    caminho: string[];
+    /** Início das quatro semanas, com a última mais leve. null = sem semana leve. */
+    ciclo: ISODate | null;
+  };
   finance: {
     contas: Item[];
     transacoes: Transaction[];

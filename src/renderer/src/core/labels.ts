@@ -24,6 +24,8 @@ export const DEFAULT_LABELS = {
   cardContasPagar: 'Contas a Pagar',
   cardOrcamento: 'Orçamento por Categoria',
   cardTreinoHoje: 'Treino de hoje',
+  cardMeusTreinos: 'Meus treinos',
+  cardCaminhos: 'Caminhos',
   cardAvatarCorpo: 'Avatar do Corpo',
   cardVolumeSemanal: 'Volume Semanal',
   cardPlanoSemana: 'Plano da Semana',

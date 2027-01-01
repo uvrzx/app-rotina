@@ -27,7 +27,7 @@ describe('leitura de dados salvos', () => {
   it('da versão 2, renova a ordem de Hoje só de quem não mexeu nela', () => {
     const v2 = (hoje: string[]) => ({ ...defaultState(), version: 2, nome: undefined, blockLayout: { hoje, 'fitness.treinos': ['volumeSemanal'] } });
     const untouched = readState(v2(['agora', 'progresso', 'prazosHoje', 'jogosHoje', 'timeline', 'habitosRapidos', 'atalhos']));
-    expect(untouched.blockLayout).toMatchObject({ hoje: defaultState().blockLayout['hoje'], 'fitness.treinos': ['treinoHoje', 'volumeSemanal'] });
+    expect(untouched.blockLayout).toMatchObject({ hoje: defaultState().blockLayout['hoje'], 'fitness.treinos': ['treinoHoje', 'meusTreinos', 'caminhos', 'volumeSemanal'] });
     expect(untouched.nome).toBe('');
     expect(readState(v2(['timeline', 'agora'])).blockLayout['hoje']).toEqual(['timeline', 'agora']);
   });
@@ -65,6 +65,6 @@ describe('leitura de dados salvos', () => {
 
   it('recusa arquivos de outra coisa e de versões futuras', () => {
     for (const other of [null, [], 'x', {}, { nome: 'outro app' }]) expect(() => readState(other)).toThrow('não é um backup');
-    expect(() => readState({ ...defaultState(), version: 6 })).toThrow('versão mais nova');
+    expect(() => readState({ ...defaultState(), version: 7 })).toThrow('versão mais nova');
   });
 });

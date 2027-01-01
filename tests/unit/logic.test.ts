@@ -142,7 +142,7 @@ describe('finanças', () => {
 describe('treino', () => {
   const workout = (data: string, exercicio = 'Flexão de braço', carga: number | null = null, reps = 10) => {
     const known = findExercise(exercicio);
-    return { id: data + reps, exercicio, series: 4, reps, carga, data, primary: known?.primary ?? [], secondary: known?.secondary ?? [] };
+    return { id: data + reps, exercicio, series: 4, reps, carga, valores: null, sessao: null, data, primary: known?.primary ?? [], secondary: known?.secondary ?? [] };
   };
   it('conta séries da semana: principal inteiro, secundário metade', () => {
     s.fitness.workouts = [workout('2026-12-28'), workout('2026-12-27')];

@@ -478,6 +478,102 @@ test('refazer o questionário mantém a rotina e os registros, e dá para desfaz
   await expect.poll(() => saved().workTasks.length).toBe((JSON.parse(readFileSync(V1, 'utf8')) as { workTasks: unknown[] }).workTasks.length);
 });
 
+test('treino guiado: programa pronto, séries pela barra de espaço, continua depois de recarregar e registra tudo', async () => {
+  // Rotina com um bloco de treino o dia todo: a tela Hoje precisa oferecer o treino.
+  const block = { id: 'treino-dia', nome: 'Treino', hora_inicio: '00:00', hora_fim: '23:59', tag: 'treino' };
+  writeFileSync(join(dir, 'rotina.json'), JSON.stringify({ version: 4, navConfig: [], routine: Array.from({ length: 7 }, () => [block]) }));
+  const page = await launch();
+  await go(page, 'fitness');
+  await page.getByRole('button', { name: 'Ver modelos prontos' }).click();
+  await page.getByRole('button', { name: 'Usar o programa' }).click();
+  await expect(page.locator('.plan-item')).toHaveCount(6);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Hoje mostra "Treinar agora" porque todo dia do programa tem ao menos o alongamento.
+  await go(page, 'hoje');
+  await page.getByRole('button', { name: 'Treinar agora' }).click();
+  await expect(page.locator('.treino-start')).toBeVisible();
+  await go(page, 'fitness');
+
+  await page.getByRole('button', { name: 'Treinar Força de barra e dips' }).click();
+  const time = page.locator('.treino-time b').first();
+  await expect(time).toHaveText('53 min');
+  await page.getByText('Alternar exercícios').locator('xpath=ancestor::div[1]').getByRole('switch').click();
+  await expect(time).toHaveText('41 min');
+  await page.getByRole('button', { name: '20 min' }).click();
+  expect(Number((await time.innerText()).replace(' min', ''))).toBeLessThanOrEqual(20);
+  await expect(page.locator('.treino-start ol')).toContainText('Barra fixa');
+  await page.getByRole('button', { name: 'Completo' }).click();
+  await page.getByText('Aquecimento', { exact: true }).first().locator('xpath=ancestor::div[1]').getByRole('switch').click();
+  await page.getByRole('button', { name: 'Começar' }).click();
+
+  const title = page.locator('.treino-do h1');
+  await expect(title).toHaveText('Handstand na parede');
+  await page.getByRole('button', { name: 'Pular este' }).click();
+  await expect(title).toHaveText('Barra fixa');
+  // Depois do clique, seta e espaço são da série, e não do botão que ficou para trás.
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('.treino-count strong')).toHaveText('6');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.tank')).toContainText('Descanso');
+  await page.getByRole('button', { name: 'Diminuir' }).click();
+  await expect(page.locator('.treino-fix strong')).toHaveText('5');
+
+  // Sai para outra tela e volta pelo atalho; recarregar também não perde a série.
+  await page.getByRole('button', { name: 'Voltar ao programa, com o treino aberto' }).click();
+  await expect(page.locator('.treino-chip')).toContainText('Descanso');
+  await page.reload();
+  await page.locator('.treino-chip').click();
+  await expect(page.locator('.treino-queue [aria-current]')).toContainText('1/4');
+  await page.keyboard.press('Space');
+  await expect(title).toHaveText('Barra fixa');
+  await page.getByRole('button', { name: 'Pausar treino' }).click();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.treino-queue [aria-current]')).toContainText('2/4');
+
+  await page.getByRole('button', { name: 'Encerrar' }).click();
+  await expect(page.locator('.treino-done')).toContainText('5 · 5');
+  await page.getByRole('button', { name: 'Ombro' }).click();
+  await page.getByRole('button', { name: 'Salvar treino' }).click();
+  await expect(page.locator('.plan-item', { hasText: 'Força de barra e dips' })).toContainText('último hoje');
+  const data = () => JSON.parse(readFileSync(join(dir, 'rotina.json'), 'utf8')) as { version: number; fitness: { workouts: { exercicio: string; valores: number[] }[]; sessoes: { dores: string[] }[] }; routineCompletion: Record<string, Record<string, boolean>> };
+  await expect.poll(() => data().fitness.sessoes).toMatchObject([{ dores: ['Ombro'] }]);
+  expect(data().fitness.workouts).toMatchObject([{ exercicio: 'Barra fixa', valores: [5, 5] }]);
+  expect(Object.values(data().routineCompletion)).toEqual([{ 'treino-dia': true }]);
+  // Na próxima vez, lembra da dor.
+  await page.getByRole('button', { name: 'Treinar Força de barra e dips' }).click();
+  await expect(page.locator('.treino-start .notice')).toContainText('ombro');
+});
+
+test('treino próprio: monta, treina com carga e desfaz o descarte', async () => {
+  const page = await launch();
+  await go(page, 'fitness');
+  await page.getByRole('button', { name: 'Montar o meu' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nome').fill('Casa');
+  const add = dialog.getByLabel('Adicionar exercício');
+  for (const nome of ['prancha', 'Flexão de braço', 'Supino com barra']) { await add.fill(nome); await add.press('Enter'); }
+  await expect(dialog.locator('.plan-exercise')).toHaveCount(3);
+  await expect(dialog.locator('.plan-exercise').first()).toContainText('Prancha');
+  await dialog.locator('.plan-exercise').first().getByLabel('Séries').fill('2');
+  await dialog.getByRole('button', { name: 'Tirar Flexão de braço' }).click();
+  await dialog.getByRole('button', { name: 'Criar treino' }).click();
+  await expect(page.locator('.plan-item')).toContainText('2 exercícios');
+  await page.getByRole('button', { name: 'Treinar Casa' }).click();
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByRole('button', { name: 'Pular este' }).click();
+  // Exercício fora da biblioteca também conduz, com carga.
+  await expect(page.locator('.treino-do h1')).toHaveText('Supino com barra');
+  await page.getByLabel('Carga em kg').fill('42,5');
+  await page.getByRole('button', { name: /Série feita/ }).click();
+  await page.getByRole('button', { name: 'Encerrar' }).click();
+  await page.getByRole('button', { name: 'Descartar' }).click();
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar treino' }).click();
+  await expect.poll(() => (JSON.parse(readFileSync(join(dir, 'rotina.json'), 'utf8')) as { fitness: { workouts: { carga: number }[] } }).fitness.workouts[0]?.carga).toBe(42.5);
+});
+
 test('a tela pode se recarregar, mas não sair do programa', async () => {
   const page = await launch();
   await page.evaluate(() => { document.title = 'antes'; location.reload(); });

@@ -6,6 +6,7 @@ import { newId } from '../core/state';
 import { undo, update, useStore } from '../core/store';
 import type { PersonalSection, State } from '../core/types';
 import { FocusChip } from '../features/foco/FocusPanel';
+import { TrainingChip } from '../features/treino/PlayerPage';
 import { useGames } from '../features/jogos/games';
 import { removeTeam } from '../features/jogos/TeamsDialog';
 import { Logo } from '../ui/art';
@@ -56,6 +57,7 @@ export function Header({ area, sub }: { area: string; sub: string }) {
       <a className="brand" href="#hoje" aria-label="Rotina, ir para hoje"><Logo /><span>rotina</span></a>
       <SubNav area={area} sub={sub} />
       <div className="topbar-tools">
+        <TrainingChip />
         <FocusChip />
         <IconButton className="disc" label={`Desfazer (${mod}+Z)`} onClick={() => toast(undo() ? 'Última alteração desfeita' : 'Nada para desfazer')}><Undo2 size={18} /></IconButton>
         <IconButton className="disc" label={`Buscar ou criar (${mod}+K)`} onClick={() => open({ type: 'palette' })}><Search size={18} /></IconButton>

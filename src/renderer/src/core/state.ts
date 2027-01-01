@@ -2,9 +2,9 @@ import { isISODate, todayISO, daysBetween } from './dates';
 import { DEFAULT_LABELS, isLabelKey } from './labels';
 import { DEFAULT_TEAMS, readTeam } from './teams';
 import {
-  AREAS, DAILY_LISTS, HOME_LISTS, MEASURES, TAGS,
-  type BodyEntry, type CustomTab, type HabitMark, type Item, type NavEntry, type RoutineBlock,
-  type State, type Status, type Task, type Tier, type Transaction, type Workout,
+  AREAS, DAILY_LISTS, FEELINGS, HOME_LISTS, MEASURES, SET_KINDS, TAGS,
+  type BodyEntry, type CustomTab, type HabitMark, type Item, type NavEntry, type PlanExercise, type RoutineBlock,
+  type State, type Status, type Task, type Tier, type TrainingPlan, type TrainingSession, type Transaction, type Workout,
 } from './types';
 
 export const newId = (): string => crypto.randomUUID();
@@ -21,7 +21,7 @@ export const BLOCKS: Record<string, Record<string, number>> = {
     saldoTotal: 3, receitasMes: 3, despesasMes: 3, economiaMes: 3,
     evolucaoSaldo: 8, gastosCategoria: 4, historicoTransacoes: 12,
   },
-  'fitness.treinos': { treinoHoje: 12, avatarCorpo: 6, volumeSemanal: 6, planoSemana: 6, progressoCarga: 6, historicoTreino: 12, bibliotecaExercicios: 12 },
+  'fitness.treinos': { treinoHoje: 12, meusTreinos: 6, caminhos: 6, avatarCorpo: 6, volumeSemanal: 6, planoSemana: 6, progressoCarga: 6, historicoTreino: 12, bibliotecaExercicios: 12 },
   'fitness.medidas': { evolucaoPeso: 12, historicoMedidas: 12 },
 };
 /** Blocos criados na versão 2: entram no layout de quem já tinha um salvo. */
@@ -79,7 +79,7 @@ function oldRoutine(): RoutineBlock[][] {
 /** Começo de quem nunca usou o programa: nada que seja de outra pessoa. O questionário inicial preenche o resto. */
 export function defaultState(): State {
   return {
-    version: 5,
+    version: 6,
     nome: '',
     routine: Array.from({ length: 7 }, () => []),
     habits: [],
@@ -97,7 +97,7 @@ export function defaultState(): State {
       residencial: { limpeza: [], lixo: [], gatos: [] },
       customLists: {},
     },
-    fitness: { workouts: [], medidas: [] },
+    fitness: { workouts: [], medidas: [], planos: [], sessoes: [], caminho: [], ciclo: null },
     finance: {
       contas: [], transacoes: [],
       categorias: ['Alimentação', 'Transporte', 'Moradia', 'Lazer', 'Saúde', 'Educação', 'Salário', 'Outros'],
@@ -229,9 +229,41 @@ function readWorkout(raw: Dict): Workout | null {
     series: finite(raw['series']),
     reps: finite(raw['reps']),
     carga: finite(raw['carga']) || null,
+    valores: Array.isArray(raw['valores']) ? raw['valores'].filter((v): v is number => finite(v) !== null) : null,
+    sessao: text(raw['sessao']) || null,
     data,
     primary: primary.length ? primary : (text(raw['grupo']) ? [text(raw['grupo'])] : []),
     secondary: strings(raw['secondary']),
+  };
+}
+
+const within = (v: unknown, min: number, max: number, fallback: number): number => Math.min(max, Math.max(min, Math.round(finite(v) ?? fallback)));
+
+function readPlanExercise(raw: Dict): PlanExercise | null {
+  const nome = text(raw['nome']).trim();
+  if (!nome) return null;
+  const min = within(raw['min'], 1, 3600, 8);
+  return {
+    id: label(raw['id'], newId()), nome, tipo: oneOf(SET_KINDS, raw['tipo']) ?? 'reps',
+    series: within(raw['series'], 1, 20, 3), min, max: Math.max(min, within(raw['max'], 1, 3600, min)), descanso: within(raw['descanso'], 0, 900, 60),
+    lados: raw['lados'] === true, aquecimento: raw['aquecimento'] === true, linear: raw['linear'] === true, teste: raw['teste'] === true,
+  };
+}
+
+function readPlan(raw: Dict): TrainingPlan | null {
+  const nome = text(raw['nome']).trim();
+  const exercicios = list(raw['exercicios'], readPlanExercise);
+  if (!nome) return null;
+  const dias = Array.isArray(raw['dias']) ? raw['dias'].filter((d): d is number => [0, 1, 2, 3, 4, 5, 6].includes(d as number)) : [];
+  return { id: label(raw['id'], newId()), nome, dias: [...new Set(dias)], foco: exercicios.some((e) => e.id === raw['foco']) ? text(raw['foco']) : null, exercicios };
+}
+
+function readSession(raw: Dict): TrainingSession | null {
+  const data = date(raw['data']);
+  if (!data) return null;
+  return {
+    id: label(raw['id'], newId()), plano: text(raw['plano']), nome: label(raw['nome'], 'Treino'), data, minutos: within(raw['minutos'], 0, 1440, 0), previsto: within(raw['previsto'], 0, 1440, 0),
+    sensacao: oneOf(FEELINGS, raw['sensacao']), dores: strings(raw['dores']), nota: text(raw['nota']),
   };
 }
 
@@ -265,7 +297,14 @@ function readCustomTab(value: unknown, key: string, savedVersion: number): Custo
   };
 }
 
+/** Os blocos do treino guiado nasceram na versão 6: entram para quem já tinha um layout salvo. */
 function readLayout(ctx: string, saved: unknown, savedVersion: number): string[] {
+  const layout = readOlderLayout(ctx, saved, savedVersion);
+  if (savedVersion >= 6 || ctx !== 'fitness.treinos' || layout.includes('meusTreinos')) return layout;
+  return layout.toSpliced(layout.indexOf('treinoHoje') + 1, 0, 'meusTreinos', 'caminhos');
+}
+
+function readOlderLayout(ctx: string, saved: unknown, savedVersion: number): string[] {
   const known = Object.keys(BLOCKS[ctx] ?? {});
   if (!Array.isArray(saved)) return known;
   const kept = [...new Set(strings(saved))].filter((id) => known.includes(id));
@@ -318,7 +357,7 @@ export function readState(input: unknown): State {
   const plan = strings(raw['weeklyPlan']);
 
   return {
-    version: 5,
+    version: 6,
     nome: text(raw['nome']).trim(),
     routine,
     habits: Array.isArray(raw['habits'])
@@ -345,7 +384,14 @@ export function readState(input: unknown): State {
         return { id, label: label(saved['label'], 'Categoria'), order: finite(saved['order']) ?? 99, items: items(saved['items']) };
       }),
     },
-    fitness: { workouts: list(fitness['workouts'], readWorkout), medidas: list(fitness['medidas'], readBody) },
+    fitness: {
+      workouts: list(fitness['workouts'], readWorkout),
+      medidas: list(fitness['medidas'], readBody),
+      planos: list(fitness['planos'], readPlan),
+      sessoes: list(fitness['sessoes'], readSession),
+      caminho: [...new Set(strings(fitness['caminho']))],
+      ciclo: date(fitness['ciclo']),
+    },
     finance: {
       // Antes de existir a área Finanças, as contas moravam em Pessoal.
       contas: items(finance['contas'] ?? personal['financas']),

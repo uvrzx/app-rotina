@@ -40,7 +40,7 @@ export function WorkoutDialog({ exercicio = '' }: { exercicio?: string }) {
           if (series === null) return 'Informe quantas séries fez: é o que conta para o volume da semana.';
           update((s) => {
             s.fitness.workouts.push({
-              id: newId(), exercicio: known?.nome ?? last?.exercicio ?? nome.trim(), series, reps, carga, data,
+              id: newId(), exercicio: known?.nome ?? last?.exercicio ?? nome.trim(), series, reps, carga, data, valores: null, sessao: null,
               primary: known?.primary ?? (group ? [group] : (last?.primary ?? [])),
               secondary: known?.secondary ?? (group ? [] : (last?.secondary ?? [])),
             });

@@ -5,6 +5,7 @@ import './styles/shell.css';
 import './styles/features.css';
 import './styles/sports.css';
 import './styles/setup.css';
+import './styles/treino.css';
 import { Component, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

@@ -14,6 +14,8 @@ import { changeStatus, open, openRef } from '../../ui/overlay';
 import { Page } from '../../ui/Page';
 import { completeTarget, pauseFocus, sameTarget, startFocus, useFocus, type FocusTarget } from '../foco/focus';
 import { FocusPanel } from '../foco/FocusPanel';
+import { isPlanDone, plansOn } from '../treino/plan';
+import { TrainButton } from '../treino/Plans';
 import { greeting } from './greeting';
 import { channelsFor, clash, gameDay, gamesOn, gameTime, isUpcoming, useGames, versus, type Game } from '../jogos/games';
 import { BlockRow } from '../rotina/BlockRow';
@@ -60,6 +62,8 @@ function Now({ state, today, now, games }: { state: State; today: ISODate; now: 
   const block = current ?? next;
   const clashes = games.map((g) => ({ game: g, block: clash(state, g) })).filter((c) => c.block);
   const target: FocusTarget | undefined = block && { kind: 'block', id: block.id, date: today };
+  // No horário do treino, o que interessa é treinar, não cronometrar.
+  const plan = block?.tag === 'treino' ? plansOn(state, today).find((p) => !isPlanDone(state, p, today)) : undefined;
   const mine = !!focus && !!target && sameTarget(focus.target, target);
   return (
     <>
@@ -70,7 +74,8 @@ function Now({ state, today, now, games }: { state: State; today: ISODate; now: 
         {!current && next && `Começa às ${next.hora_inicio} · em ${formatDuration(toMinutes(next.hora_inicio) - minutes)}`}
       </p>
       <div className="gold-actions">
-        {target && block?.hora_fim && (mine && focus.deadline
+        {plan && <TrainButton plan={plan} />}
+        {!plan && target && block?.hora_fim && (mine && focus.deadline
           ? <Button variant="ink" onClick={pauseFocus}><Pause size={17} />Pausar foco</Button>
           : <Button variant="ink" onClick={() => startFocus(target)}><Play size={17} />{mine && focus.remaining < focus.minutes * 60 ? 'Retomar foco' : 'Iniciar foco'}</Button>)}
         {target && <Button onClick={() => completeTarget(target)}><CheckIcon size={17} />Concluir</Button>}

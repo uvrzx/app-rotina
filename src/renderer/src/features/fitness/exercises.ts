@@ -1,5 +1,10 @@
+import type { PlanExercise } from '../../core/types';
+import type { FigureId } from '../treino/figures';
+import { CALISTHENICS } from './calistenia';
+
 /** Banco de calistenia fornecido pelo usuário: treino em casa, com vôlei qua/dom e futsal sex. */
 export type ExerciseKind = 'forca' | 'explosao' | 'mobilidade' | 'prevencao';
+export type Preset = Pick<PlanExercise, 'tipo' | 'series' | 'min' | 'max' | 'descanso' | 'lados'>;
 export interface Exercise {
   nome: string;
   tipo: ExerciseKind;
@@ -8,13 +13,22 @@ export interface Exercise {
   dose: string;
   efeito: string;
   progressao?: string[];
+  /** O que pensar durante a série, lido de longe. */
+  dica?: string;
+  detalhe?: string;
+  figura?: FigureId;
+  /** Versão seguinte, quando esta ficou fácil. */
+  proximo?: string;
+  /** Outro exercício para o mesmo fim. */
+  troca?: string;
+  padrao?: Preset;
 }
 
 export const KIND_NAMES: Record<ExerciseKind, string> = {
   forca: 'Força', explosao: 'Explosão', mobilidade: 'Mobilidade', prevencao: 'Prevenção',
 };
 
-export const EXERCISES: Exercise[] = [
+const BASE: Exercise[] = [
   {
     nome: 'Flexão de braço', tipo: 'forca', primary: ['Peito'], secondary: ['Tríceps', 'Ombros', 'Abdômen'],
     dose: '3-4x10-15, descanso 60-90s',
@@ -47,7 +61,8 @@ export const EXERCISES: Exercise[] = [
   },
   {
     nome: 'Barra fixa', tipo: 'forca', primary: ['Costas'], secondary: ['Bíceps', 'Antebraço'],
-    dose: '3-4x5-10 (ou negativas 4-6s)',
+    dose: '3-4x5-10 (ou negativas 4-6s)', padrao: { tipo: 'reps', series: 4, min: 5, max: 10, descanso: 120, lados: false },
+    dica: 'Braço esticado embaixo, queixo acima da barra em cima.', detalhe: 'Desce em 2 segundos, sem balançar o corpo.', figura: 'pullup', proximo: 'Séries de 8 limpas',
     efeito: 'Padrão de puxada vertical mais completo para latíssimo. Sem barra, substituir por remada invertida.',
     progressao: ['Negativa', 'Chin-up (supinada)', 'Pull-up (pronada)', 'Archer pull-up', 'Muscle-up'],
   },
@@ -197,6 +212,8 @@ export const EXERCISES: Exercise[] = [
     efeito: 'Ajuda no conforto e na amplitude; antes do esforço explosivo atrapalha.',
   },
 ];
+
+export const EXERCISES: Exercise[] = [...BASE, ...CALISTHENICS];
 
 const BY_NAME = new Map(EXERCISES.map((e) => [e.nome.toLowerCase(), e]));
 /** Nomes usados nos registros da versão 1. */

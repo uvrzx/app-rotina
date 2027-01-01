@@ -5,7 +5,7 @@ Os dados ficam em um arquivo no seu computador e ele funciona sem internet (só 
 
 ## Instalar
 
-Abra o `Rotina-Setup-3.3.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
+Abra o `Rotina-Setup-3.4.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
 "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ## Primeira vez
@@ -19,7 +19,8 @@ As respostas montam tudo. Dá para pular, importar um backup ou refazer depois e
 - **Modo foco:** cronômetro para qualquer bloco ou tarefa. Continua contando ao trocar de tela e avisa no fim.
 - **Trabalho e abas próprias:** quadro, lista, calendário, Gantt e tabela.
 - **Esportes:** os times que você escolher (busca em 30 ligas) em uma vitrine que roda; ao abrir um time, tabela, números da temporada, jogos e onde costuma passar no Brasil.
-- **Vida, Finanças, Fitness e Quadro Conjunto.**
+- **Treino guiado, em Fitness:** conduz série por série em tela cheia, com descanso, isometria, voz, figura do movimento e registro automático. Encaixa o treino no tempo que você tem. Barra de espaço conclui a série; setas corrigem o número.
+- **Vida, Finanças e Quadro Conjunto.**
 - Em **Personalizar** você arrasta, redimensiona, tira e põe os blocos de cada página.
 
 ## Trazer os dados da versão web
@@ -68,7 +69,7 @@ src/preload     ponte segura entre a janela e o programa
 src/shared      contrato da ponte
 src/renderer    interface
   core          estado, datas, regras de cada área
-  features      uma pasta por área (hoje, foco, rotina, tarefas, pessoal, financas, fitness, jogos)
+  features      uma pasta por área (hoje, foco, rotina, tarefas, pessoal, financas, fitness, treino, jogos, inicio)
   shell         navegação, busca, ajustes
   ui            componentes, arrastar, gráficos
 ```

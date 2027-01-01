@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { useOverlay, type Overlay } from '../ui/overlay';
 import { MeasuresDialog, WorkoutDialog } from '../features/fitness/dialogs';
 import { TransactionDialog } from '../features/financas/TransactionDialog';
+import { PlanDialog, TemplatesDialog } from '../features/treino/Plans';
 import { TeamDialog, TeamsDialog } from '../features/jogos/TeamsDialog';
 import { RoutineBlockDialog } from '../features/rotina/RoutineBlockDialog';
 import { EditItemDialog, EditTaskDialog, NewTaskDialog } from '../features/tarefas/dialogs';
@@ -22,6 +23,8 @@ function dialogFor(overlay: Overlay) {
     case 'settings': return <SettingsDialog />;
     case 'tabs': return <TabsDialog />;
     case 'teams': return <TeamsDialog />;
+    case 'plan': return <PlanDialog id={overlay.id} />;
+    case 'planTemplates': return <TemplatesDialog />;
     case 'team': return <TeamDialog id={overlay.id} />;
   }
 }
