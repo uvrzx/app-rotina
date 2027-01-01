@@ -15,7 +15,8 @@ import { Logo, type ArtHue } from '../../ui/art';
 import { Button, cx, Field, IconButton, InlineAdd, Input, Segmented, Toggle } from '../../ui/kit';
 import { act, toast } from '../../ui/overlay';
 import { TeamPicker } from '../jogos/TeamPicker';
-import { AREA_OPTIONS, BOARD_OPTIONS, HABIT_OPTIONS, TRAINING_PRESETS, TRAINING_WORDS } from './options';
+import { planFrom, TEMPLATES } from '../treino/templates';
+import { AREA_OPTIONS, BOARD_OPTIONS, GUIDED_PRESETS, HABIT_OPTIONS, TRAINING_PRESETS, TRAINING_WORDS } from './options';
 import { Preview, type StepId } from './Preview';
 
 const STEPS: { id: StepId; hue: ArtHue; area?: AreaId; title: string; sub: string }[] = [
@@ -26,7 +27,7 @@ const STEPS: { id: StepId; hue: ArtHue; area?: AreaId; title: string; sub: strin
   { id: 'quadros', hue: 'gold', area: 'trabalho', title: 'Em que você trabalha ou estuda?', sub: 'Cada escolha vira um quadro com as próprias tarefas.' },
   { id: 'pessoal', hue: 'rose', area: 'pessoal', title: 'E na vida pessoal?', sub: 'Escolha o que acompanhar e, se quiser, já anote seus objetivos.' },
   { id: 'contas', hue: 'blue', area: 'financas', title: 'Que contas chegam todo mês?', sub: 'Quando você marca uma como paga, a do mês seguinte aparece sozinha.' },
-  { id: 'treino', hue: 'violet', area: 'fitness', title: 'Como são os seus treinos?', sub: 'Escolha um modelo e ajuste o que quiser em cada dia.' },
+  { id: 'treino', hue: 'violet', area: 'fitness', title: 'Como são os seus treinos?', sub: 'Escolha um modelo e ajuste o que quiser em cada dia. Dá para montar os seus depois.' },
   { id: 'times', hue: 'blue', area: 'jogos', title: 'Para quem você torce?', sub: 'Marque quantos times quiser. Precisa de internet; dá para fazer isso depois.' },
   { id: 'fim', hue: 'gold', title: 'Tudo pronto', sub: 'Últimos ajustes antes de abrir.' },
 ];
@@ -139,7 +140,9 @@ export function Setup() {
   const problem = checked ? problemHere() : null;
 
   const finish = (answers: Answers) => {
-    const final = { ...answers, contas: readBills(bills), peso: parseWeight(weight), plano: answers.plano.map((p) => p.trim() || 'Descanso') };
+    const plano = answers.plano.map((p) => p.trim() || 'Descanso');
+    const treinos = TEMPLATES.map((t) => planFrom({ ...t, dias: plano.flatMap((p, d) => (p === t.nome ? [d] : [])) })).filter((t) => t.dias.length);
+    const final = { ...answers, contas: readBills(bills), peso: parseWeight(weight), plano, treinos };
     const change = (s: ReturnType<typeof getState>) => applyAnswers(s, final, todayISO());
     go('hoje');
     if (isNew) update(change); else act('Respostas aplicadas', change);
@@ -238,7 +241,12 @@ export function Setup() {
     ),
     treino: (
       <>
-        <div className="setup-chips" role="group" aria-label="Modelos de treino">{TRAINING_PRESETS.map((p) => <Chip key={p.nome} on={p.dias.every((w) => a.plano.includes(w))} onClick={() => applyPreset(p.dias)}>{p.nome}</Chip>)}</div>
+        {([['O Rotina conduz', 'Uma série por vez, com a figura do movimento, descanso e voz.', GUIDED_PRESETS], ['Já tenho meu treino', 'Aparece no dia certo, e você registra o que fez.', TRAINING_PRESETS]] as const).map(([name, text, presets]) => (
+          <div key={name} className="setup-presets">
+            <h2>{name}</h2><p className="sub">{text}</p>
+            <div className="setup-chips" role="group" aria-label={name}>{presets.map((p) => <Chip key={p.nome} on={p.dias.every((w) => a.plano.includes(w))} onClick={() => applyPreset(p.dias)}>{p.nome}</Chip>)}</div>
+          </div>
+        ))}
         <datalist id="treinos">{TRAINING_WORDS.map((w) => <option key={w} value={w} />)}</datalist>
         <div className="setup-plan">{WEEK_ORDER.map((d) => (
           <div key={d}>

@@ -5,13 +5,14 @@ Os dados ficam em um arquivo no seu computador e ele funciona sem internet (só 
 
 ## Instalar
 
-Abra o `Rotina-Setup-3.4.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
+Abra o `Rotina-Setup-3.5.0.exe` e siga os passos. Para atualizar, instale por cima: seus dados continuam. O instalador não é assinado, então o Windows pode mostrar
 "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ## Primeira vez
 
 Sem dados no computador, o programa abre em um questionário: nome, áreas, horários da semana, hábitos, quadros, objetivos, contas do mês, treinos e times.
 As respostas montam tudo. Dá para pular, importar um backup ou refazer depois em **Ajustes**, sem apagar registros.
+Quem já usa o programa pode ver isso em **Ajustes > Ver como pessoa nova**: abre outra janela, vazia, que não toca nos seus dados e some ao fechar.
 
 ## O que tem
 

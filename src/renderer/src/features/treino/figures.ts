@@ -1,9 +1,11 @@
-/** Poses do app de calistenia da pessoa: começo (A) e fim (B) de cada movimento, em um quadro de 220 x 222. */
+/** Poses do app de calistenia, mais as dos treinos de casa: começo (A) e fim (B) de cada movimento, em um quadro de 220 x 222. */
 type Point = readonly [number, number];
 interface Pose {
   /** ombro, mão, quadril e pé; `h` é a cabeça em relação ao ombro e `c`, a curva da coluna. */
   s: Point; w: Point; p: Point; f: Point; h: Point;
   w2?: Point; f2?: Point; c?: number;
+  /** Ponta do pé, quando o movimento é do tornozelo. */
+  t?: Point;
 }
 interface Motion {
   A: Pose; B: Pose;
@@ -49,6 +51,13 @@ const POSES = {
   chest: { pr: 'floor;wall 78', A: { s: [108, 62], w: [78, 36], p: [106, 114], f: [100, 186], h: [4, -20] }, B: { s: [116, 64], w: [78, 36], p: [112, 115], f: [100, 186], h: [4, -20] }, kb: -1, eb: 1 },
   angel: { sym: 1, pr: 'floor', A: { s: [110, 64], w: [70, 46], w2: [150, 46], p: [110, 116], f: [102, 186], f2: [118, 186], h: [0, -20] }, B: { s: [110, 64], w: [88, 16], w2: [132, 16], p: [110, 116], f: [102, 186], f2: [118, 186], h: [0, -20] }, kb: 1, kb2: -1, eb: 1, eb2: -1 },
   child: { pr: 'floor', A: { s: [116, 166], w: [168, 184], p: [70, 156], f: [50, 184], h: [16, 8], c: -7 }, B: { s: [118, 169], w: [170, 184], p: [70, 158], f: [50, 184], h: [16, 8], c: -5 }, kb: -1 },
+  pushup: { pr: 'floor', A: { s: [146, 131], w: [146, 184], p: [96, 146], f: [24, 176], h: [18, -5] }, B: { s: [150, 166], w: [146, 184], p: [99, 171], f: [24, 180], h: [18, -2] }, kb: 1 },
+  squat: { pr: 'floor', A: { s: [104, 61], w: [118, 111], p: [104, 113], f: [104, 186], h: [2, -20] }, B: { s: [104, 107], w: [156, 100], p: [78, 152], f: [104, 186], h: [8, -18] }, kb: -1 },
+  bridge: { st: 1, pr: 'floor', A: { s: [62, 182], w: [114, 186], p: [114, 181], f: [150, 186], h: [-19, -1] }, B: { s: [62, 182], w: [114, 186], p: [107, 156], f: [150, 186], h: [-19, -1] }, kb: -1 },
+  plank: { pr: 'floor', A: { s: [146, 158], w: [173, 185], p: [95, 168], f: [21, 183], h: [19, -5] }, B: { s: [146, 156], w: [173, 183], p: [95, 164], f: [21, 183], h: [19, -6] }, kb: 1 },
+  lunge: { pr: 'floor', A: { s: [101, 70], w: [106, 118], p: [101, 122], f: [140, 186], f2: [62, 186], h: [2, -20] }, B: { s: [101, 96], w: [106, 144], p: [101, 148], f: [140, 186], f2: [62, 186], h: [2, -20] }, kb: -1, kb2: -1 },
+  calf: { pr: 'floor', A: { s: [104, 58], w: [110, 109], p: [104, 110], f: [100, 183], t: [118, 187], h: [2, -20] }, B: { s: [107, 46], w: [113, 97], p: [107, 98], f: [103, 171], t: [118, 187], h: [2, -20] }, kb: -1 },
+  side: { st: 1, sym: 1, pr: 'floor', A: { s: [146, 157], w: [146, 185], w2: [150, 105], p: [96, 173], f: [21, 184], h: [19, -5] }, B: { s: [146, 157], w: [146, 185], w2: [150, 105], p: [96, 165], f: [21, 184], h: [19, -6] }, kb: 1 },
 } satisfies Record<string, Motion>;
 export type FigureId = keyof typeof POSES | 'neg';
 const MOTIONS: Record<FigureId, Motion> = { ...POSES, neg: { ...POSES.pullup, neg: 1 } };
@@ -72,13 +81,14 @@ export function drawBody(id: FigureId, t: number): string {
   const [s, w, p, f, h] = (['s', 'w', 'p', 'f', 'h'] as const).map((key) => mix(A[key], B[key], t)) as [Point, Point, Point, Point, Point];
   const f2 = A.f2 && B.f2 && mix(A.f2, B.f2, t);
   const w2 = A.w2 && B.w2 && mix(A.w2, B.w2, t);
+  const toe = A.t && B.t && mix(A.t, B.t, t);
   const curve = (A.c ?? 0) + ((B.c ?? 0) - (A.c ?? 0)) * t;
   const far = sym ? ['leg', 'arm'] as const : ['far', 'far'] as const;
   const bar = /bar (\d+) (\d+)/.exec(pr);
   return [
     f2 && line(far[0], p, joint(p, f2, LEG, kb2 ?? kb), f2),
     w2 && line(far[1], s, joint(s, w2, ARM, eb2), w2),
-    line('leg', p, joint(p, f, LEG, kb), f),
+    line('leg', p, joint(p, f, LEG, kb), f, ...(toe ? [toe] : [])),
     `<path class="leg" d="M${n(s[0])} ${n(s[1])}Q${n((s[0] + p[0]) / 2)} ${n((s[1] + p[1]) / 2 + curve * 2)} ${n(p[0])} ${n(p[1])}"/>`,
     `<circle class="head" cx="${n(s[0] + h[0])}" cy="${n(s[1] + h[1])}" r="10.5"/>`,
     bar && `<path class="prop" d="M${Number(bar[1]) - 34} ${bar[2]}H${Number(bar[1]) + 34}"/><circle class="prop-fill" cx="${bar[1]}" cy="${bar[2]}" r="7"/>`,

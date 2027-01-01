@@ -11,6 +11,7 @@ import { AREA_ICONS } from '../../shell/nav';
 import { Art, type ArtHue } from '../../ui/art';
 import { greeting } from '../hoje/greeting';
 import { TeamCrest } from '../jogos/Crest';
+import { templateMinutes, templateNamed } from '../treino/templates';
 
 const DAY = 1440;
 
@@ -55,7 +56,7 @@ export function Preview({ step, hue, a, state, bills }: { step: StepId; hue: Art
     quadros: a.quadros.length ? <div className="setup-boards">{a.quadros.slice(0, 5).map((q, i) => <span key={q.id} data-front={i === 0 || undefined}>{q.nome}</span>)}<div>{['A fazer', 'Em andamento', 'Concluído'].map((c, i) => <div key={c}><small>{c}</small>{Array.from({ length: 3 - i }, (_, n) => <i key={n} />)}</div>)}</div></div> : null,
     pessoal: goals.length ? <><b>Objetivos</b>{goals.map((g, i) => <Row key={i}>{g}</Row>)}</> : null,
     contas: bills.length ? <><b>Todo mês</b><p className="setup-total">{total}</p>{bills.toSorted((x, y) => x.dia - y.dia).slice(0, 6).map((b) => <p key={b.id} className="setup-line"><span>{b.nome}<small>vence dia {b.dia}</small></span>{money(b.valor)}</p>)}</> : null,
-    treino: <><b>Plano da semana</b>{WEEK_ORDER.map((d) => <p key={d} className="setup-line"><span>{WEEKDAYS[d]}</span><em data-off={a.plano[d] === 'Descanso' || undefined}>{a.plano[d]}</em></p>)}</>,
+    treino: <><b>Plano da semana</b>{WEEK_ORDER.map((d) => { const guided = templateNamed(a.plano[d] ?? ''); return <p key={d} className="setup-line"><span>{WEEKDAYS[d]}</span><em data-off={a.plano[d] === 'Descanso' || undefined}>{a.plano[d]}{guided && <small>guiado, {templateMinutes(guided)} min</small>}</em></p>; })}</>,
     times: a.times.length ? <div className="setup-teams">{a.times.slice(0, 6).map((t) => <span key={t.id} style={teamStyle(t)}><TeamCrest team={t} size={70} onDark />{t.apelido}</span>)}</div> : null,
     fim: (
       <>
@@ -64,6 +65,7 @@ export function Preview({ step, hue, a, state, bills }: { step: StepId; hue: Art
         <p className="setup-line"><span>Blocos na semana</span>{routine.flat().length}</p>
         <p className="setup-line"><span>Hábitos</span>{a.habitos.length}</p>
         {a.areas.includes('trabalho') && <p className="setup-line"><span>Quadros</span>{Math.max(a.quadros.length, 1)}</p>}
+        {a.areas.includes('fitness') && a.plano.some(templateNamed) && <p className="setup-line"><span>Treinos guiados na semana</span>{a.plano.filter(templateNamed).length}</p>}
         {bills.length > 0 && <p className="setup-line"><span>Contas do mês</span>{total}</p>}
         {a.times.length > 0 && <p className="setup-line"><span>Times</span>{a.times.length}</p>}
       </>

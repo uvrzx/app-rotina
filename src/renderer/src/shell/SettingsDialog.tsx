@@ -1,4 +1,4 @@
-import { Download, FolderOpen, ListChecks, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { Download, FolderOpen, ListChecks, Monitor, Moon, Sun, Upload, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Bridge, ThemeChoice } from '../../../shared/bridge';
 import { applyTheme, go, themeChoice } from '../core/hooks';
@@ -74,6 +74,11 @@ export function SettingsDialog() {
       <Row title="Questionário inicial" hint="Revê áreas, rotina, hábitos, quadros e times. Nenhum registro é apagado.">
         <Button onClick={(e) => { closeDialog(e.currentTarget); go('boas-vindas'); }}><ListChecks size={14} />Refazer</Button>
       </Row>
+      {program && !program.trial && (
+        <Row title="Ver como pessoa nova" hint="Abre outro Rotina, vazio, para testar ou mostrar a alguém. Ele não toca nos seus dados e some ao fechar.">
+          <Button onClick={() => void window.rotina?.openTrial().catch(() => toast('Não foi possível abrir a janela de teste.', { tone: 'error' }))}><UserPlus size={14} />Abrir</Button>
+        </Row>
+      )}
       <Row title="Seus dados" hint={program ? <>Um arquivo neste computador, com uma cópia por dia dos últimos 30 dias em que você usou o programa.<br /><code>{program.dataDir}</code></> : 'Guardados só neste navegador. Exporte de vez em quando ou use o programa para computador.'}>
         <Button onClick={exportState}><Download size={14} />Exportar</Button>
         <Button onClick={() => file.current?.click()}><Upload size={14} />Importar</Button>

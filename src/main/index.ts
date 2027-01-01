@@ -8,6 +8,7 @@ import {
 import type { Bridge, DesktopSettings, ThemeChoice } from '../shared/bridge';
 import { DataFile } from './dataFile';
 import { logError } from './log';
+import { IS_TRIAL, openTrial } from './trial';
 
 const ORIGIN = 'app://rotina';
 const RENDERER_DIR = join(import.meta.dirname, '../renderer');
@@ -21,7 +22,7 @@ const CSP = [
   "connect-src 'self' https://site.api.espn.com", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 
-// Testes automatizados usam uma pasta descartável em vez dos dados reais.
+// Testes automatizados e a janela de teste usam uma pasta descartável em vez dos dados reais.
 if (process.env['ROTINA_DATA_DIR']) app.setPath('userData', process.env['ROTINA_DATA_DIR']);
 
 protocol.registerSchemesAsPrivileged([
@@ -177,17 +178,20 @@ const handlers: Handlers = {
     closeToTray: prefs.closeToTray,
     version: app.getVersion(),
     dataDir: dataFile.dir,
+    trial: IS_TRIAL,
   }),
   setSettings: (value) => {
     const settings = parseSettings(value);
     prefs.closeToTray = settings.closeToTray;
     writePrefs();
-    app.setLoginItemSettings({ openAtLogin: settings.openAtLogin, args: ['--escondido'] });
+    // O início com o Windows é do programa de verdade, não da janela de teste.
+    if (!IS_TRIAL) app.setLoginItemSettings({ openAtLogin: settings.openAtLogin, args: ['--escondido'] });
   },
   openDataFolder: async () => {
     const failure = await shell.openPath(dataFile.dir);
     if (failure) throw new Error(failure);
   },
+  openTrial,
   setTheme: (theme) => {
     const choice = asTheme(theme);
     nativeTheme.themeSource = choice;

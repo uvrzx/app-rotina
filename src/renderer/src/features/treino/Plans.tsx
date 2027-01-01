@@ -14,7 +14,7 @@ import { EXERCISES } from '../fitness/exercises';
 import { Figure } from './Figure';
 import { CYCLE_WEEKS, cycleWeek, isPlanDone, minutesOf, nextPlan, paceOf, planExercise, plansOn, prepare } from './plan';
 import { useTraining } from './player';
-import { planFrom, PROGRAM, TEMPLATES, type Template } from './templates';
+import { planFrom, PROGRAM, TEMPLATES, type Template, templateMinutes } from './templates';
 
 const daysText = (dias: number[]) => (dias.length === 7 ? 'todo dia' : WEEK_ORDER.filter((d) => dias.includes(d)).map((d) => WEEKDAYS_SHORT[d]).join(', '));
 export const planMinutes = (state: State, plan: TrainingPlan, leve = cycleWeek(state, todayISO()) === CYCLE_WEEKS): number =>
@@ -103,7 +103,7 @@ export function TemplatesDialog() {
         const plan = planFrom(t);
         return (
           <div key={t.nome} className="row">
-            <span className="row-title">{t.nome}<small>{t.texto} · {minutesOf(prepare(plan, { leve: false, aquecimento: true, alternar: false, minutos: null }).segundos)} min · {plan.exercicios.filter((e) => !e.aquecimento).map((e) => e.nome).join(', ')}</small></span>
+            <span className="row-title">{t.nome}<small>{t.texto} · {templateMinutes(t)} min · {plan.exercicios.filter((e) => !e.aquecimento).map((e) => e.nome).join(', ')}</small></span>
             {has(t) ? <span className="sub">adicionado</span> : <Button onClick={() => add([t], false)}><Plus size={15} />Adicionar</Button>}
           </div>
         );

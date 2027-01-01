@@ -15,9 +15,11 @@ export interface DesktopSettings {
 export interface Bridge {
   load(): Promise<LoadResult>;
   save(json: string): Promise<void>;
-  getSettings(): Promise<DesktopSettings & { version: string; dataDir: string }>;
+  /** `trial` marca a janela de teste, que começa vazia e some ao fechar. */
+  getSettings(): Promise<DesktopSettings & { version: string; dataDir: string; trial: boolean }>;
   setSettings(settings: DesktopSettings): Promise<void>;
   openDataFolder(): Promise<void>;
+  openTrial(): Promise<void>;
   setTheme(theme: ThemeChoice): Promise<void>;
   showWindow(): Promise<void>;
   reportError(message: string): Promise<void>;

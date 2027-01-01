@@ -442,6 +442,48 @@ test('primeira vez: o questionário monta o programa e não volta depois', async
   await expect(page.locator('.hero .hand')).toContainText('Ana');
 });
 
+test('primeira vez: escolhe um treino guiado e já treina', async () => {
+  rmSync(join(dir, 'rotina.json'));
+  const page = await open('.setup');
+  const next = () => page.getByRole('button', { name: 'Continuar' }).click();
+  await next();
+  for (const area of ['Trabalho', 'Pessoal', 'Finanças', 'Esportes', 'Quadro Conjunto']) await page.getByRole('button', { name: new RegExp(`^${area}`) }).click();
+  await next();
+  await page.locator('.setup-commitment', { hasText: 'Treino' }).getByRole('switch').click();
+  await next();
+  await next();
+  await page.getByRole('button', { name: 'Em casa, sem equipamento' }).click();
+  await expect(page.getByLabel('Treino de Segunda')).toHaveValue('Corpo todo em casa');
+  await expect(page.getByLabel('Treino de Quarta')).toHaveValue('Pernas e abdômen');
+  await expect(page.getByLabel('Treino de Terça')).toHaveValue('Descanso');
+  await page.getByLabel('Treino de Sexta').fill('Natação');
+  await next();
+  await page.getByRole('button', { name: 'Começar a usar' }).click();
+  await go(page, 'fitness');
+  await expect(page.locator('.plan-item')).toHaveText([/Corpo todo em casa.*seg/, /Pernas e abdômen.*qua/]);
+  await page.getByRole('button', { name: 'Treinar Corpo todo em casa' }).click();
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByRole('button', { name: 'Pular aquecimento', exact: true }).click();
+  await expect(page.locator('.treino-do h1')).toHaveText('Flexão de braço');
+  await expect(page.locator('.treino-do .figure')).toBeVisible();
+});
+
+test('ver como pessoa nova: abre outro Rotina vazio sem tocar nos dados daqui', async () => {
+  const trials = () => readdirSync(tmpdir()).filter((name) => name.startsWith('rotina-teste-'));
+  const before = trials();
+  process.env['ELECTRON_DISABLE_SANDBOX'] = '1';
+  const page = await launch();
+  const mine = readFileSync(join(dir, 'rotina.json'), 'utf8');
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Abrir', exact: true }).click();
+  // O outro programa só cria as pastas dele depois de abrir de verdade.
+  await expect.poll(() => trials().filter((name) => !before.includes(name) && readdirSync(join(tmpdir(), name)).includes('Local Storage')).length).toBe(1);
+  await expect(page.locator('html')).not.toHaveAttribute('data-trial');
+  await quit();
+  expect(readFileSync(join(dir, 'rotina.json'), 'utf8')).toBe(mine);
+  for (const name of trials()) if (!before.includes(name)) rmSync(join(tmpdir(), name), { recursive: true, force: true, maxRetries: 5 });
+});
+
 test('primeira vez: dá para pular ou trazer os dados de outro computador', async () => {
   rmSync(join(dir, 'rotina.json'));
   let page = await open('.setup');

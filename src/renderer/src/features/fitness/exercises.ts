@@ -2,7 +2,7 @@ import type { PlanExercise } from '../../core/types';
 import type { FigureId } from '../treino/figures';
 import { CALISTHENICS } from './calistenia';
 
-/** Banco de calistenia fornecido pelo usuário: treino em casa, com vôlei qua/dom e futsal sex. */
+/** Banco de exercícios com o peso do corpo. Os de barra, com figura e instrução, ficam em `calistenia.ts`. */
 export type ExerciseKind = 'forca' | 'explosao' | 'mobilidade' | 'prevencao';
 export type Preset = Pick<PlanExercise, 'tipo' | 'series' | 'min' | 'max' | 'descanso' | 'lados'>;
 export interface Exercise {
@@ -32,6 +32,7 @@ const BASE: Exercise[] = [
   {
     nome: 'Flexão de braço', tipo: 'forca', primary: ['Peito'], secondary: ['Tríceps', 'Ombros', 'Abdômen'],
     dose: '3-4x10-15, descanso 60-90s',
+    dica: 'Corpo reto da cabeça ao calcanhar, peito perto do chão.', detalhe: 'Se pesar, apoie os joelhos ou as mãos em um lugar mais alto.', figura: 'pushup', proximo: 'Flexão com os pés elevados',
     efeito: 'Adução horizontal do ombro; tensão mecânica alta na fase excêntrica controlada.',
     progressao: ['Inclinada (iniciante)', 'Padrão (intermediário)', 'Declinada', 'Diamante (foco tríceps)', 'Arqueira (unilateral)', 'Pseudo planche', 'Com palmas (explosiva)'],
   },
@@ -44,7 +45,7 @@ const BASE: Exercise[] = [
   {
     nome: 'Elevação lateral', tipo: 'forca', primary: ['Ombros'], secondary: [],
     dose: '3x12-15, descanso 60s',
-    efeito: 'Isola deltoide lateral; estabilidade do manguito rotador em movimentos aéreos (saque, cortada).',
+    efeito: 'Isola deltoide lateral; estabilidade do manguito rotador em movimentos com o braço acima da cabeça.',
     progressao: ['Sem carga + isometria', 'Com mochila/garrafas', 'Unilateral com pausa'],
   },
   {
@@ -56,6 +57,7 @@ const BASE: Exercise[] = [
   {
     nome: 'Remada invertida', tipo: 'forca', primary: ['Costas'], secondary: ['Bíceps', 'Antebraço'],
     dose: '3-4x10-15, descanso 75s',
+    dica: 'Corpo reto, puxa o peito até a borda da mesa ou a barra.', detalhe: 'Teste antes se a mesa aguenta o seu peso. Dobrar os joelhos facilita.', figura: 'row', proximo: 'Remada com os pés elevados',
     efeito: 'Contrabalança o volume de empurrar; ativa latíssimo, romboides e trapézio médio.',
     progressao: ['Corpo vertical (mesa)', 'Corpo em 45°', 'Pés elevados (horizontal)', 'Unilateral'],
   },
@@ -75,13 +77,15 @@ const BASE: Exercise[] = [
   {
     nome: 'Prancha', tipo: 'forca', primary: ['Abdômen'], secondary: ['Lombar', 'Ombros'],
     dose: '3x30-60s, descanso 45s',
+    dica: 'Cotovelo embaixo do ombro, barriga e glúteo firmes.', detalhe: 'Não deixe o quadril cair e continue respirando.', figura: 'plank',
     efeito: 'Estabilização anti-extensão; transfere força entre pernas e braços em saltos e chutes.',
     progressao: ['Joelho apoiado', 'Padrão', 'Shoulder tap', 'Elevação de perna alternada', 'RKC plank'],
   },
   {
     nome: 'Prancha lateral', tipo: 'forca', primary: ['Oblíquos'], secondary: ['Adutores/Abdutores'],
     dose: '3x20-40s cada lado, descanso 30s',
-    efeito: 'Oblíquos e quadrado lombar estabilizam o tronco em movimentos laterais rápidos do futsal.',
+    dica: 'Cotovelo embaixo do ombro, quadril alto e corpo reto.', detalhe: 'Para facilitar, apoie o joelho de baixo no chão.', figura: 'side',
+    efeito: 'Oblíquos e quadrado lombar estabilizam o tronco em movimentos laterais rápidos.',
     progressao: ['Joelho apoiado', 'Padrão', 'Com elevação de perna', 'Com rotação'],
   },
   {
@@ -92,20 +96,23 @@ const BASE: Exercise[] = [
   },
   {
     nome: 'Agachamento', tipo: 'forca', primary: ['Quadríceps', 'Glúteos'], secondary: ['Posterior de Coxa'],
-    dose: '3-4x15-20, descanso 60-75s (volume moderado — pernas já recebem carga do vôlei/futsal)',
+    dose: '3-4x15-20, descanso 60-75s',
+    dica: 'Quadril para trás, como quem senta em uma cadeira.', detalhe: 'Calcanhar no chão e joelho na direção da ponta do pé.', figura: 'squat', proximo: 'Agachamento búlgaro',
     efeito: 'Padrão fundamental de flexão de joelho/quadril; base para potência de salto.',
     progressao: ['Livre', 'Sumo (foco adutor/glúteo)', 'Búlgaro (unilateral)', 'Pistol (assistido)'],
   },
   {
     nome: 'Afundo', tipo: 'forca', primary: ['Quadríceps', 'Glúteos'], secondary: ['Posterior de Coxa', 'Adutores/Abdutores'],
     dose: '3x10-12 cada perna, descanso 60s',
+    dica: 'Desce até o joelho de trás quase tocar o chão.', detalhe: 'Tronco reto e joelho da frente em cima do pé.', figura: 'lunge',
     efeito: 'Trabalho unilateral corrige assimetrias entre pernas, comuns em quem chuta de um lado.',
     progressao: ['Estático', 'Caminhando', 'Reverso', 'Lateral', 'Curtsy'],
   },
   {
     nome: 'Elevação de quadril', tipo: 'forca', primary: ['Glúteos'], secondary: ['Posterior de Coxa'],
     dose: '3x12-15 cada perna, descanso 60s',
-    efeito: 'Isola extensão de quadril, ligada diretamente à impulsão vertical do vôlei.',
+    dica: 'Sobe o quadril apertando o glúteo e segura 1 segundo.', detalhe: 'Para quando ombro, quadril e joelho formam uma linha.', figura: 'bridge', proximo: 'Elevação com uma perna',
+    efeito: 'Isola extensão de quadril, ligada diretamente ao salto e à corrida.',
     progressao: ['Bipodal', 'Unilateral', 'Unilateral com pausa'],
   },
   {
@@ -117,19 +124,20 @@ const BASE: Exercise[] = [
   {
     nome: 'Elevação de panturrilha', tipo: 'forca', primary: ['Panturrilha'], secondary: [],
     dose: '3-4x15-20, descanso 45s',
+    dica: 'Sobe na ponta dos pés, segura 1 segundo e desce devagar.', detalhe: 'Apoie a mão na parede se precisar de equilíbrio.', figura: 'calf',
     efeito: 'Absorve impacto de aterrissagem; reduz risco de tendinite patelar e de Aquiles.',
     progressao: ['Bipodal no chão', 'Bipodal em degrau', 'Unilateral em degrau'],
   },
   {
     nome: 'Cossack squat', tipo: 'forca', primary: ['Adutores/Abdutores', 'Quadríceps'], secondary: ['Glúteos'],
     dose: '3x8-10 cada lado, descanso 60s',
-    efeito: 'Mobilidade e força em plano frontal — essencial para deslocamento lateral e defesa.',
+    efeito: 'Mobilidade e força em plano frontal — essencial para deslocamento lateral.',
     progressao: ['Amplitude parcial', 'Amplitude completa', 'Com pausa embaixo'],
   },
   {
     nome: 'Jump squat', tipo: 'explosao', primary: ['Quadríceps', 'Glúteos'], secondary: [],
     dose: '3-4x6-8 (qualidade > quantidade), descanso 2min',
-    efeito: 'Ciclo alongamento-encurtamento do quadríceps/glúteo; transfere para bloqueio/ataque no vôlei.',
+    efeito: 'Ciclo alongamento-encurtamento do quadríceps/glúteo; melhora o salto.',
   },
   {
     nome: 'Salto em caixote', tipo: 'explosao', primary: ['Quadríceps', 'Glúteos'], secondary: [],
@@ -139,7 +147,7 @@ const BASE: Exercise[] = [
   {
     nome: 'Salto lateral', tipo: 'explosao', primary: ['Adutores/Abdutores', 'Glúteos'], secondary: ['Quadríceps'],
     dose: '3x6-8 cada lado, descanso 90s',
-    efeito: 'Potência em plano frontal — transferência direta para cortes de direção no futsal.',
+    efeito: 'Potência em plano frontal — ajuda a mudar de direção com rapidez.',
   },
   {
     nome: 'Burpee', tipo: 'explosao', primary: ['Peito', 'Quadríceps'], secondary: ['Ombros', 'Abdômen'],
@@ -164,12 +172,12 @@ const BASE: Exercise[] = [
   {
     nome: 'Flexão com palmas', tipo: 'explosao', primary: ['Peito'], secondary: ['Tríceps', 'Ombros'],
     dose: '3x4-6, descanso 90s',
-    efeito: 'Versão de trem superior da pliometria; útil para cortadas e saques mais fortes.',
+    efeito: 'Versão de trem superior da pliometria; útil em esportes de arremesso.',
   },
   {
     nome: 'Nordic hamstring', tipo: 'prevencao', primary: ['Posterior de Coxa'], secondary: [],
     dose: '1-2x/semana, até 3x6-10',
-    efeito: 'Reduz risco de lesão de isquiotibiais em sprints do futsal.',
+    efeito: 'Reduz risco de lesão de isquiotibiais em corridas rápidas.',
   },
   {
     nome: 'Copenhagen adduction', tipo: 'prevencao', primary: ['Adutores/Abdutores'], secondary: [],
@@ -199,12 +207,12 @@ const BASE: Exercise[] = [
   {
     nome: 'Cat-cow + rotação torácica', tipo: 'mobilidade', primary: [], secondary: [],
     dose: '2x8-10 cada movimento',
-    efeito: 'Rotação de tronco para saque e ataque, com menos sobrecarga no ombro.',
+    efeito: 'Rotação de tronco para arremessar, com menos sobrecarga no ombro.',
   },
   {
     nome: 'Shoulder dislocates com toalha', tipo: 'mobilidade', primary: [], secondary: [],
     dose: '2x10-12',
-    efeito: 'Amplitude de ombro para saque, cortada e handstand push-up.',
+    efeito: 'Amplitude de ombro para arremessar e para o handstand push-up.',
   },
   {
     nome: 'Alongamento estático pós-treino', tipo: 'mobilidade', primary: [], secondary: [],

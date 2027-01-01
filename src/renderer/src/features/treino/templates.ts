@@ -1,6 +1,6 @@
 import { newId } from '../../core/state';
 import type { PlanExercise, TrainingPlan } from '../../core/types';
-import { planExercise } from './plan';
+import { minutesOf, planExercise, prepare } from './plan';
 
 type Line = string | [nome: string, patch: Partial<PlanExercise>];
 export interface Template { nome: string; texto: string; dias: number[]; aquecimento?: string[]; foco?: string; exercicios: Line[] }
@@ -30,7 +30,7 @@ export const PROGRAM: { nome: string; texto: string; treinos: Template[] } = {
 };
 
 export const TEMPLATES: Template[] = [
-  { nome: 'Corpo todo em casa', texto: 'Sem equipamento, só uma mesa firme para a remada', dias: [], aquecimento: ['Círculos de ombro', 'Gato-vaca'], foco: 'Flexão de braço', exercicios: ['Flexão de braço', 'Agachamento', 'Remada invertida', 'Elevação de quadril', 'Prancha'] },
+  { nome: 'Corpo todo em casa', texto: 'Sem equipamento, só uma mesa firme para a remada', dias: [], aquecimento: ['Círculos de ombro', 'Gato-vaca'], foco: 'Flexão de braço', exercicios: ['Flexão de braço', 'Agachamento', 'Remada invertida', ['Elevação de quadril', { lados: false }], 'Prancha'] },
   { nome: 'Pernas e abdômen', texto: 'Sem equipamento', dias: [], aquecimento: ['Flexor do quadril'], foco: 'Agachamento', exercicios: ['Agachamento', 'Afundo', 'Elevação de panturrilha', 'Hollow', 'Prancha lateral'] },
   { nome: 'Rápido', texto: 'Para o dia sem tempo', dias: [], foco: 'Flexão de braço', exercicios: [['Flexão de braço', { series: 2, descanso: 45 }], ['Agachamento', { series: 2, descanso: 45 }], ['Prancha', { series: 2, descanso: 30 }]] },
   ...PROGRAM.treinos,
@@ -43,3 +43,9 @@ export function planFrom({ nome, dias, aquecimento = [], foco, exercicios }: Tem
   ];
   return { id: newId(), nome, dias: [...dias], foco: list.find((e) => !e.aquecimento && e.nome === foco)?.id ?? null, exercicios: list };
 }
+
+/** Duração do modelo completo, para quem ainda vai escolher. */
+export const templateMinutes = (template: Template): number =>
+  minutesOf(prepare(planFrom(template), { leve: false, aquecimento: true, alternar: false, minutos: null }).segundos);
+/** O modelo de um dia do plano da semana: vale quando o nome é o mesmo. */
+export const templateNamed = (nome: string): Template | undefined => TEMPLATES.find((t) => t.nome === nome);

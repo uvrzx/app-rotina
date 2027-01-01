@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { blocksOn, conflictFor, currentAndNext } from '../../src/renderer/src/core/routine';
 import { answersFrom, applyAnswers, buildRoutine, commitmentProblem, nextDue, startingWeek, type Answers, type Commitment } from '../../src/renderer/src/core/setup';
 import { defaultState, oldDefaults, readState } from '../../src/renderer/src/core/state';
+import { planFrom, TEMPLATES } from '../../src/renderer/src/features/treino/templates';
 import v1 from '../fixtures/v1.json';
 
 const TODAY = '2027-01-04'; // segunda
@@ -86,4 +87,21 @@ it('refazer não apaga registros nem a rotina', () => {
   applyAnswers(s, { ...a, quadros: [] }, TODAY);
   expect(s.workTasks).toEqual(before.workTasks);
   expect(s.workTasks.every((t) => s.workBoards.some((b) => b.id === t.board))).toBe(true);
+});
+
+it('treino guiado entra nos dias escolhidos, e refazer só mexe no que mudou', () => {
+  const s = defaultState();
+  const guided = (plano: string[]) => TEMPLATES.map((t) => planFrom({ ...t, dias: plano.flatMap((p, d) => (p === t.nome ? [d] : [])) })).filter((t) => t.dias.length);
+  const days = () => s.fitness.planos.map((p) => [p.nome, p.dias]);
+  const first = ['Descanso', 'Rápido', 'Natação', 'Rápido', 'Descanso', 'Descanso', 'Descanso'];
+  applyAnswers(s, answers({ plano: first, treinos: guided(first) }), TODAY);
+  expect(days()).toEqual([['Rápido', [1, 3]]]);
+  expect(readState(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  // A pessoa mudou os dias por conta própria: aplicar as mesmas respostas não desfaz isso.
+  s.fitness.planos[0]!.dias = [1, 3, 6];
+  applyAnswers(s, answers({ plano: first, treinos: guided(first) }), TODAY);
+  expect(days()).toEqual([['Rápido', [1, 3, 6]]]);
+  const second = ['Descanso', 'Pernas e abdômen', 'Rápido', 'Rápido', 'Descanso', 'Descanso', 'Descanso'];
+  applyAnswers(s, answers({ plano: second, treinos: guided(second) }), TODAY);
+  expect(days()).toEqual([['Rápido', [2, 3, 6]], ['Pernas e abdômen', [1]]]);
 });

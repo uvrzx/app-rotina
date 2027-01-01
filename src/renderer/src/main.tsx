@@ -52,6 +52,8 @@ function Root() {
 window.addEventListener('error', (event) => report(event.error ?? event.message));
 window.addEventListener('unhandledrejection', (event) => report(event.reason));
 applyTheme();
+// Sem este aviso ao lado do logo, a janela de teste passaria pelo programa de verdade, e o que se anota nela se perde.
+void window.rotina?.getSettings().then(({ trial }) => document.documentElement.toggleAttribute('data-trial', trial));
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 loadStore((error) => {

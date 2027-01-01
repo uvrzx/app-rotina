@@ -27,6 +27,12 @@ export const HABIT_OPTIONS: Habit[] = [
 export const BOARD_OPTIONS = ['Trabalho', 'Faculdade', 'Escola', 'Clientes', 'Freelance', 'Projeto pessoal', 'Concurso', 'Redes sociais']
   .map((nome) => ({ id: nome.toLowerCase().replace(' ', '-'), nome }));
 
+/** Modelos que o programa conduz. As palavras são nomes de `TEMPLATES`. */
+export const GUIDED_PRESETS = [
+  { nome: 'Em casa, sem equipamento', dias: ['Corpo todo em casa', 'Pernas e abdômen'] },
+  { nome: 'Pouco tempo', dias: ['Rápido'] },
+  { nome: 'Barra e paralelas', dias: ['Força de barra e dips', 'Handstand e L-sit', 'Muscle-Up'] },
+];
 /** O treino de cada dia, em ordem; quando acaba, recomeça. */
 export const TRAINING_PRESETS = [
   { nome: 'Musculação ABC', dias: ['Peito, ombro e tríceps', 'Costas e bíceps', 'Pernas e abdômen'] },
@@ -34,4 +40,4 @@ export const TRAINING_PRESETS = [
   { nome: 'Força e cardio', dias: ['Força', 'Cardio'] },
   { nome: 'Corrida', dias: ['Corrida leve', 'Tiros', 'Corrida longa'] },
 ];
-export const TRAINING_WORDS = ['Descanso', 'Treino', 'Mobilidade', 'Esporte', ...new Set(TRAINING_PRESETS.flatMap((p) => p.dias))];
+export const TRAINING_WORDS = ['Descanso', 'Treino', 'Mobilidade', 'Esporte', ...new Set([...GUIDED_PRESETS, ...TRAINING_PRESETS].flatMap((p) => p.dias))];

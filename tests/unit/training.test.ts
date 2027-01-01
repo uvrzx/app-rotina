@@ -202,3 +202,8 @@ it('guarda os treinos e recusa números sem sentido', () => {
   expect(layout(5, ['planoSemana'])).toEqual(['meusTreinos', 'caminhos', 'planoSemana']);
   expect(layout(6, ['planoSemana'])).toEqual(['planoSemana']);
 });
+
+it('todo exercício dos modelos tem instrução e figura', () => {
+  const names = TEMPLATES.flatMap((t) => planFrom(t).exercicios.map((e) => e.nome));
+  expect(names.filter((nome) => { const e = findExercise(nome); return !e?.dica || !e.figura; })).toEqual([]);
+});

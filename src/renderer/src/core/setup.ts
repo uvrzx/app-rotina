@@ -1,6 +1,6 @@
 import { parseISO, toISO, toMinutes, toTime } from './dates';
 import { newId } from './state';
-import type { AreaId, Board, Habit, ISODate, Item, RoutineBlock, State, Tag, Team } from './types';
+import type { AreaId, Board, Habit, ISODate, Item, RoutineBlock, State, Tag, Team, TrainingPlan } from './types';
 
 /* ---------- a semana a partir dos horários fixos ---------- */
 
@@ -95,6 +95,8 @@ export interface Answers {
   contas: Bill[];
   /** Treino de cada dia, 0 = domingo. */
   plano: string[];
+  /** Os dias do plano que o programa conduz. */
+  treinos: TrainingPlan[];
   peso: number | null;
   times: Team[];
   lembretes: boolean;
@@ -112,6 +114,7 @@ export const answersFrom = (state: State, isNew: boolean): Answers => ({
   objetivos: [],
   contas: [],
   plano: state.weeklyPlan,
+  treinos: [],
   peso: null,
   times: state.times,
   lembretes: state.notif.enabled,
@@ -148,6 +151,14 @@ export function applyAnswers(state: State, a: Answers, today: ISODate): void {
   state.blockLayout['pessoal.residencial'] = keepOrder(state.blockLayout['pessoal.residencial'] ?? [], a.casa);
   state.personal.objetivos.push(...a.objetivos.map((t) => t.trim()).filter(Boolean).map((t) => item(t)));
   state.finance.contas.push(...a.contas.map((c) => item(c.nome.trim(), { valor: c.valor, data: nextDue(c.dia, today), mensal: true })));
+  // Só os dias que mudaram mexem nos treinos guiados que a pessoa já tem.
+  for (const plan of state.fitness.planos) {
+    plan.dias = a.plano.flatMap((now, d) => {
+      const was = state.weeklyPlan[d];
+      return (now === was ? plan.dias.includes(d) : now === plan.nome || (plan.dias.includes(d) && was !== plan.nome)) ? [d] : [];
+    });
+  }
+  state.fitness.planos.push(...a.treinos.filter((t) => !state.fitness.planos.some((p) => p.nome === t.nome)));
   state.weeklyPlan = a.plano;
   if (a.peso !== null) state.fitness.medidas.push({ id: newId(), data: today, peso: a.peso, cintura: null, peito: null, braco: null, coxa: null });
   state.times = a.times;
