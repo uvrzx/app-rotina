@@ -35,9 +35,9 @@
   --tank: var(--violet-fill); position: relative; height: 100%; border-radius: 32px; overflow: hidden; background: color-mix(in oklab, var(--tank) 11%, var(--surface)); animation: enter .3s var(--ease);
   &[data-phase="correr"] { --tank: var(--gold-fill); } &[data-phase="preparar"] { --tank: var(--blue-fill); }
   & > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; font-size: clamp(18px, 2cqw, 25px); font-weight: 600; letter-spacing: -.02em; }
-  & strong { font-size: min(44cqh, 30cqw); font-weight: 700; letter-spacing: -.055em; line-height: .86; }
+  & strong { font-size: min(42cqh, 30cqw); font-weight: 700; letter-spacing: -.03em; line-height: .86; }
   & p { max-width: 34ch; & b { display: block; font-size: 1.25em; font-weight: 700; letter-spacing: -.04em; } }
-  & .figure { position: absolute; right: 26px; bottom: 22px; width: 17cqw; height: 24cqh; }
+  & .figure { position: absolute; right: 26px; bottom: 22px; width: 14cqw; height: 18cqh; }
 }
 .tank-fill { background: var(--tank); color: var(--ink); transition: clip-path .25s linear; & .figure { & .leg, & .arm { stroke: var(--ink); } & .head { fill: var(--ink); } & .far, & .prop { stroke: color-mix(in srgb, var(--ink) 45%, var(--tank)); } & .prop-fill { fill: color-mix(in srgb, var(--ink) 45%, var(--tank)); } } }
 
